@@ -214,10 +214,20 @@ glaze *= np.hypot((gx - 291) / 104, (gy - 114) / 82) > 1
 crema = smooth(red, 0.12, 0.3) * (1 - glaze)
 cup = cutout(np.clip(g + glaze * 0.32, 0, 1), hull * K, 7.5, 45, 21, spots=[(crema, rgb("#b5773a")), (glaze, RED)])
 
-im = load(PHOTOS / "chelsea.png", K)
-cat_points = np.array([[37, 0], [100, 0], [215, 0], [330, 0], [403, 2], [380, 45], [366, 82], [364, 130], [345, 180], [322, 222], [290, 262], [245, 284], [190, 288], [130, 272], [80, 235], [45, 190], [30, 130], [36, 70], [30, 30]])
-green = smooth(im[..., 1] - im[..., 2], 0.24, 0.42) * smooth(im[..., 1] - im[..., 0], -0.10, 0.02)
-cat = cutout(levels(luma(im), 1, 99, 1.0), cat_points * K, 7.5, 45, 31, spots=[(green, rgb("#c98a2b"))])
+im = load(PHOTOS / "cat.jpg", 1.15)
+# Голова целиком: по кончикам ушей, щекам и подбородку.
+cat_points = np.array([
+    [206, 86], [246, 100], [292, 150], [336, 208], [360, 238], [410, 230], [480, 238], [560, 238], [604, 234],
+    [650, 174], [698, 133], [738, 117], [768, 130], [787, 185], [790, 250], [783, 330], [773, 400], [770, 450],
+    [752, 530], [736, 600], [713, 680], [678, 750], [630, 813], [566, 864], [500, 892], [440, 900], [380, 888],
+    [312, 850], [252, 795], [208, 725], [184, 650], [176, 580], [171, 500], [164, 410], [163, 340], [157, 290],
+    [160, 215], [166, 150], [182, 106],
+]) * 1.15
+gy, gx = np.mgrid[: im.shape[0], : im.shape[1]] / 1.15
+eyes = np.maximum(*(1 - np.hypot((gx - x) / 46, (gy - y) / 32) for x, y in [(335, 558), (577, 572)]))
+iris = smooth(eyes, 0.05, 0.3) * smooth(im[..., 1] - im[..., 2], 0.06, 0.16) * smooth(luma(im), 0.2, 0.35)
+cat = cutout(levels(luma(im), 1, 99, 0.95), cat_points, 7.5, 45, 31, spots=[(iris, rgb("#c98a2b"))])
+cat = cat[int(76 * 1.15) : int(912 * 1.15), int(145 * 1.15) : int(802 * 1.15)]
 
 im = load(PHOTOS / "rocket.jpg", K)[: 820]
 rocket_points = np.array([[312, 128], [321, 122], [331, 128], [338, 175], [340, 290], [344, 340], [360, 352], [362, 408], [284, 408], [284, 356], [302, 340], [304, 180]])
@@ -231,7 +241,7 @@ side = im.shape[0]
 stars = np.clip(levels(im, 4, 99.2, 0.6) * 1.15 + 0.06, 0, 1)
 moon = cutout(stars, np.c_[0.5 + 0.44 * np.cos(t), 0.5 + 0.44 * np.sin(t)] * side, 7.5, 45, 51)
 
-save("cat.webp", cat[: int(300 * K), int(20 * K) : int(410 * K)], 80, width=420)
+save("cat.webp", cat, 80, width=420)
 
 stain_a, stain_b, stain_c = ring(1000, 3, 0.37), ring(1000, 8, 0.34), ring(1000, 15, 0.40, gap=False)
 stain = lambda a: np.dstack([np.broadcast_to(COFFEE, (*a.shape, 3)), a])
@@ -255,7 +265,7 @@ c = paste(c, block(420, 620, RED, 62), 1130, 560, 7)
 c = paste(c, moon, 1130, 330, 12, 0.56)
 c = paste(c, scrap(900, 1500, 20, 780, 63), 470, 640, 5, 0.86)
 c = paste(c, r, 860, 500, -13, 1.02)
-c = paste(c, cat, 330, 380, 6, 0.72)
+c = paste(c, cat, 325, 375, 6, 0.68)
 c = paste(c, cup, 930, 700, -4, 0.66)
 c = paste(c, stain(stain_a), 560, 760, 0, 0.42, 0)
 c = paste(c, block(66, 300, rgb("#cbb78e"), 64, 6), 1230, 860, -8)
@@ -267,9 +277,9 @@ c = paste(c, scrap(0, 1500, 0, 1100, 72, 22), 520, 520, 6, 1.0)
 c = paste(c, scrap(640, 1500, 0, 1300, 73, 20), 720, 1180, -7, 0.95)
 c = paste(c, block(560, 760, RED, 74), 700, 760, 5)
 c = paste(c, moon, 830, 420, 0, 0.72)
-c = paste(c, r, 560, 620, 9, 1.35)
-c = paste(c, cat, 300, 890, -7, 0.86)
-c = paste(c, cup, 660, 1130, 6, 0.98)
+c = paste(c, r, 640, 590, 9, 1.35)
+c = paste(c, cat, 345, 790, -7, 0.78)
+c = paste(c, cup, 745, 1190, 6, 0.86)
 c = paste(c, stain(stain_b), 250, 260, 0, 0.62, 0)
 c = paste(c, stain(stain_c), 1010, 1000, 0, 0.5, 0)
 save("poster.webp", c[..., :3], 76)

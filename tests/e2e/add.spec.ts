@@ -130,3 +130,18 @@ test("сводная оценка критиков появляется, ког�
   await expect(page.getByText("6 рецензий, 2 источника")).toBeVisible();
   await expect(page.getByText("70", { exact: true })).toBeVisible();
 });
+test("категория на «Главной» открывает поиск уже с этой категорией", async ({ anonymous: page, user: _user }) => {
+  await page.goto("/");
+  const categories = page.getByRole("list", { name: "Найти в каталогах по категории" }).getByRole("link");
+  await expect(categories).toHaveCount(8);
+  await categories.filter({ hasText: "Книга" }).click();
+  await expect(page).toHaveURL(/\/add\?type=book$/);
+  await expect(page.getByLabel("Категория")).toHaveValue("book");
+
+  // Курсор уже в поле: можно сразу печатать.
+  await expect(page.getByLabel("Название")).toBeFocused();
+  await page.keyboard.type("Пикник на обочине");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/type=book/);
+  await expect(page.getByRole("button", { name: "Выбрать: Пикник на обочине, 1972, книга" })).toBeVisible();
+});

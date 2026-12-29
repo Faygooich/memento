@@ -236,6 +236,11 @@ function Sources() {
         <p className="mt-3 text-sm text-ink-2">
           Саундтреки: <Out href="https://musicbrainz.org">MusicBrainz</Out>, данные CC0.
         </p>
+        <p className="mt-1 text-sm text-ink-2">
+          Кот в коллажах: <Out href="https://www.flickr.com/photos/46785529@N00/422908475">«cat face on»</Out>,
+          Screaming Bertha, <Out href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</Out>; снимок вырезан и
+          пропечатан точками.
+        </p>
       </Section>
     </div>
   );

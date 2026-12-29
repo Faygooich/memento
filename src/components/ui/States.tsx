@@ -13,7 +13,7 @@ export function EmptyState({ title, children, actions }: { title: string; childr
         {children && <div className="max-w-prose text-ink-2">{children}</div>}
         {actions && <div className="mt-1 flex flex-wrap gap-2">{actions}</div>}
       </div>
-      <img src={cat} alt="" width={420} height={323} className="w-44 -rotate-3 animate-land drop-shadow-lg sm:w-60" />
+      <img src={cat} alt="" width={420} height={534} className="w-32 -rotate-3 animate-land drop-shadow-lg sm:w-48" />
     </div>
   );
 }

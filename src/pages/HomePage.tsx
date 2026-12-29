@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/Field";
 import { EmptyState, ErrorState, Section } from "@/components/ui/States";
 import { WorkItems, WorkItemsSkeleton } from "@/components/WorkItems";
 import { formatRating } from "@/domain/format";
-import { MEDIA, STATUS } from "@/domain/media";
+import { MEDIA, MEDIA_TYPES, STATUS } from "@/domain/media";
 import type { LibraryItem } from "@/domain/schemas";
 import { usePageTitle } from "@/lib/hooks";
 
@@ -190,13 +190,22 @@ function Welcome() {
         Введите название, и обложка, описание и создатели подтянутся сами. Потом поставьте свою оценку, запишите мысли и
         разложите всё по коллекциям.
       </EmptyState>
-      <ul aria-label="Поддерживаемые категории" className="grid grid-cols-4 gap-3 max-md:hidden">
-        {Object.entries(MEDIA).map(([type, m]) => (
-          <li key={type} className="flex w-20 flex-col items-center gap-1.5 text-center text-sm text-ink-2">
-            <m.icon className="size-7" aria-hidden />
-            {m.label}
-          </li>
-        ))}
+      <ul aria-label="Найти в каталогах по категории" className="grid grid-cols-4 gap-1 sm:gap-2">
+        {MEDIA_TYPES.map((type) => {
+          const { icon: Icon, label } = MEDIA[type];
+          return (
+            <li key={type}>
+              <Link
+                to={`/add?type=${type}`}
+                viewTransition
+                className="group flex h-full flex-col items-center gap-1.5 rounded-control px-1 py-3 text-center text-xs text-ink-2 transition-colors hover:bg-surface-2 hover:text-accent sm:text-sm md:w-24"
+              >
+                <Icon className="size-7 transition-transform duration-200 group-hover:-rotate-6" aria-hidden />
+                {label}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

@@ -7,11 +7,13 @@
 | Снимок | Автор | Права |
 |---|---|---|
 | `coffee.png` | Rachel Michetti, Pikolo Espresso Bar | CC0 |
-| `chelsea.png` (кошка) | Stefan van der Walt | CC0 |
+| `cat.jpg` | [Screaming Bertha, «cat face on»](https://www.flickr.com/photos/46785529@N00/422908475) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | `rocket.jpg` | SpaceX | общественное достояние |
 | `hubble_deep_field.jpg` | NASA, телескоп «Хаббл» | общественное достояние |
 
-Все из набора [scikit-image 0.25.2](https://github.com/scikit-image/scikit-image/tree/v0.25.2/skimage/data); права указаны в его `_fetchers.py`. Газетный текст — Гоголь, «Невский проспект». Бумага, края и кофейные кольца сгенерированы. Формы иконок — [Lucide](https://lucide.dev), ISC. Шрифты газеты — OFL и Apache 2.0, в приложение не входят.
+Кот — из [Open Images](https://storage.googleapis.com/openimages/web/index.html): [файл](https://s3.amazonaws.com/open-images-dataset/validation/05ac515445e2b12f.jpg) сохраните как `cat.jpg`. Снимок обрезан и переведён в растр; его лицензия требует указывать автора, поэтому подпись есть и в приложении, внизу «Настроек».
+
+Остальные снимки из набора [scikit-image 0.25.2](https://github.com/scikit-image/scikit-image/tree/v0.25.2/skimage/data); права указаны в его `_fetchers.py`. Газетный текст — Гоголь, «Невский проспект». Бумага, края и кофейные кольца сгенерированы. Формы иконок — [Lucide](https://lucide.dev), ISC. Шрифты газеты — OFL и Apache 2.0, в приложение не входят.
 
 Плакатный шрифт сделан из [Sofia Sans Extra Condensed](https://github.com/lettersoup/Sofia-Sans) (OFL). Лицензия рядом с файлом: `src/assets/memento-poster.LICENSE.txt`. Имя изменено, как требует OFL для правленых версий.
 
