@@ -24,7 +24,7 @@ import {
 import { RATING_VALUES } from "@/domain/rating";
 import type { SortConfig } from "@/domain/schemas";
 import { cn } from "@/lib/cn";
-import { usePageTitle, usePreference } from "@/lib/hooks";
+import { usePreference } from "@/lib/hooks";
 
 type Update = (patch: Partial<LibraryFilters>, options?: { replace?: boolean }) => void;
 
@@ -32,7 +32,6 @@ const toggle = <T,>(values: T[], value: T) =>
   values.includes(value) ? values.filter((v) => v !== value) : [...values, value];
 
 export function LibraryPage() {
-  usePageTitle("Библиотека");
   const [params, setParams] = useSearchParams();
   const filters = parseFilters(params);
   const [view, setView] = usePreference<View>("library-view", ["grid", "list"], "grid");
@@ -72,7 +71,13 @@ export function LibraryPage() {
         <ErrorState error={library.error} onRetry={library.refetch} />
       ) : library.data.items.length > 0 ? (
         <>
-          <WorkItems items={library.data.items} view={view} label="Произведения" stale={library.isPlaceholderData} />
+          <WorkItems
+            items={library.data.items}
+            view={view}
+            label="Произведения"
+            stale={library.isPlaceholderData}
+            addable={filters.page === 1}
+          />
           {pages > 1 && <Pagination page={filters.page} pages={pages} onChange={(page) => update({ page })} />}
         </>
       ) : total > 0 ? (

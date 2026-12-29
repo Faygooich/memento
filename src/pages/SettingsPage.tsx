@@ -13,13 +13,12 @@ import { useToast } from "@/components/ui/Toast";
 import { MEDIA } from "@/domain/media";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/cn";
-import { usePageTitle, usePreference } from "@/lib/hooks";
+import { usePreference } from "@/lib/hooks";
 import { PHOTOS } from "@/domain/credits";
 import { useInstall } from "@/lib/install";
 import { supabase } from "@/lib/supabase";
 
 export function SettingsPage() {
-  usePageTitle("Настройки");
   return (
     <div className="max-w-3xl">
       <PageHeader title="Настройки" />

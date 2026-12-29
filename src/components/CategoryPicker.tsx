@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from "react";
-import logo from "@/assets/art/logo.webp";
-import { CircleCheck } from "@/components/icons";
+import { CircleCheck, Heap } from "@/components/icons";
 import { MEDIA, MEDIA_TYPES, type MediaType } from "@/domain/media";
 import { cn } from "@/lib/cn";
 import { gridKeys } from "@/lib/grid-keys";
@@ -8,10 +7,6 @@ import { DropArrow, trigger } from "./ui/Field";
 import { PopoverContent, PopoverRoot, PopoverTrigger } from "./ui/Menu";
 
 const COLUMNS = 3;
-
-const Logo = ({ className }: { className: string }) => (
-  <img src={logo} alt="" width={720} height={191} className={className} />
-);
 
 function Cell({ on, onClick, icon, label }: { on: boolean; onClick: () => void; icon: ReactNode; label: string }) {
   return (
@@ -34,7 +29,7 @@ function Cell({ on, onClick, icon, label }: { on: boolean; onClick: () => void; 
 interface GridProps {
   selected: readonly MediaType[];
   onPick: (type: MediaType) => void;
-  /** Есть, если можно не выбирать категорию: первая клетка с логотипом. */
+  /** Есть, если можно не выбирать категорию: первая клетка «Любая». */
   onAny?: () => void;
 }
 
@@ -42,7 +37,14 @@ interface GridProps {
 export function CategoryGrid({ selected, onPick, onAny }: GridProps) {
   return (
     <div role="group" aria-label="Категории" onKeyDown={gridKeys(COLUMNS)} className="grid grid-cols-3 gap-1">
-      {onAny && <Cell on={selected.length === 0} onClick={onAny} icon={<Logo className="w-19" />} label="Любая" />}
+      {onAny && (
+        <Cell
+          on={selected.length === 0}
+          onClick={onAny}
+          icon={<Heap className="size-14" aria-hidden />}
+          label="Любая"
+        />
+      )}
       {MEDIA_TYPES.map((type) => {
         const { icon: Icon, label } = MEDIA[type];
         return (
@@ -74,7 +76,7 @@ type PickerProps = {
 /** Выбор одной категории: поле-бланк, под которым раскрывается сетка вырезок. */
 export function CategoryPicker({ any, value, onChange, ...field }: PickerProps) {
   const [open, setOpen] = useState(false);
-  const Icon = value && MEDIA[value].icon;
+  const Icon = value ? MEDIA[value].icon : Heap;
   const label = value ? MEDIA[value].label : "Любая";
   const pick = (type: MediaType) => {
     setOpen(false);
@@ -87,7 +89,7 @@ export function CategoryPicker({ any, value, onChange, ...field }: PickerProps) 
         aria-label={`Категория: ${label.toLowerCase()}`}
         className={cn(trigger, "flex w-full items-center gap-2.5 aria-invalid:[--slip:var(--tag-on)]")}
       >
-        {Icon ? <Icon className="size-8" aria-hidden /> : <Logo className="w-15" />}
+        <Icon className="size-8" aria-hidden />
         <span className="mr-auto truncate">{label}</span>
         <DropArrow />
       </PopoverTrigger>

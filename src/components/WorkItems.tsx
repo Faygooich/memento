@@ -1,4 +1,4 @@
-import { StickyNote } from "@/components/icons";
+import { Plus, StickyNote } from "@/components/icons";
 import { useRef } from "react";
 import { Link, useViewTransitionState } from "react-router";
 import { MEDIA } from "@/domain/media";
@@ -119,6 +119,51 @@ function WorkRow({ item, onRemoveFromCollection }: ItemProps) {
   );
 }
 
+/** Купон на месте первой карточки: ведёт в поиск, а мелкая ссылка — сразу в ручное создание. */
+function AddCard() {
+  return (
+    <li
+      data-add
+      className="@container relative coupon flex aspect-2/3 min-w-0 flex-col items-center justify-between paste-on chip p-[10%] text-center [--tilt:0deg] has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-accent"
+    >
+      <Link
+        to="/add"
+        viewTransition
+        aria-label="Добавить произведение"
+        className="flex flex-1 flex-col items-center self-stretch outline-none before:absolute before:inset-0"
+      >
+        <span className="font-display text-[max(1rem,19cqw)] leading-[0.9] uppercase">Добавить</span>
+        <span className="my-auto strip chip grid size-[34cqw] max-h-18 max-w-18 -rotate-4 place-items-center text-on-accent [--strip:var(--accent)]">
+          <Plus className="size-1/2" aria-hidden />
+        </span>
+      </Link>
+      <Link
+        to="/add/manual"
+        viewTransition
+        className="relative -mb-2 py-2 text-xs underline underline-offset-2 hover:text-accent sm:text-sm"
+      >
+        или вручную
+      </Link>
+    </li>
+  );
+}
+
+function AddRow() {
+  return (
+    <li data-add className="flex items-center gap-3 border-b border-line py-2">
+      <Link to="/add" viewTransition className="paste-on flex min-w-0 flex-1 items-center gap-3 [--tilt:0deg]">
+        <span className="coupon grid aspect-2/3 w-10 shrink-0 place-items-center [--coupon-edge:10px]">
+          <Plus className="size-5 text-accent" aria-hidden />
+        </span>
+        <span className="font-medium">Добавить произведение</span>
+      </Link>
+      <Link to="/add/manual" viewTransition className="p-2 text-sm underline underline-offset-2 hover:text-accent">
+        вручную
+      </Link>
+    </li>
+  );
+}
+
 interface ListProps {
   items: LibraryItem[];
   view: View;
@@ -126,9 +171,11 @@ interface ListProps {
   /** Данные обновляются: старые остаются на месте, но приглушаются. */
   stale?: boolean;
   onRemoveFromCollection?: (workId: string) => void;
+  /** Первым в списке — место для нового произведения. */
+  addable?: boolean;
 }
 
-export function WorkItems({ items, view, label, stale, onRemoveFromCollection }: ListProps) {
+export function WorkItems({ items, view, label, stale, onRemoveFromCollection, addable }: ListProps) {
   const Item = view === "grid" ? WorkCard : WorkRow;
   const list = useRef<HTMLUListElement>(null);
   useSettlingList(list, items, view === "grid" ? "cards" : "rows");
@@ -139,6 +186,7 @@ export function WorkItems({ items, view, label, stale, onRemoveFromCollection }:
       aria-busy={stale || undefined}
       className={cn("transition-opacity", view === "grid" && gridClass, stale && "opacity-60")}
     >
+      {addable && (view === "grid" ? <AddCard /> : <AddRow />)}
       {items.map((item) => (
         <Item
           key={item.work_id}

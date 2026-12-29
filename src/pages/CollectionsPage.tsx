@@ -36,11 +36,10 @@ import { countOf, formatYear, WORKS } from "@/domain/format";
 import { MEDIA } from "@/domain/media";
 import { describeRules } from "@/domain/rules";
 import type { Collection, LibraryItem } from "@/domain/schemas";
-import { useDebounced, usePageTitle, usePreference } from "@/lib/hooks";
+import { useDebounced, usePreference } from "@/lib/hooks";
 import { SortSelect, ViewToggle } from "./LibraryPage";
 
 export function CollectionsPage() {
-  usePageTitle("Коллекции");
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
   const collections = useQuery(queries.collections);
@@ -77,7 +76,6 @@ export function CollectionPage() {
   const { id = "" } = useParams();
   const collections = useQuery(queries.collections);
   const collection = collections.data?.find((c) => c.id === id);
-  usePageTitle(collection?.name ?? "Коллекция");
   if (collections.isPending) return <Loading />;
   if (collections.isError) return <ErrorState error={collections.error} onRetry={collections.refetch} />;
   if (!collection) {

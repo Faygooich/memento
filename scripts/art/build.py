@@ -426,6 +426,22 @@ for name, face, line, seed in [
 for name, face, line in [("field-on.webp", "#fffaf0", "#a12a18"), ("field-on-dark.webp", "#35271b", "#f0896b")]:
     save(name, slip(rgb(face), rgb(line), 174, 1.6, 3.1, 1.5, 11), 84)
 
+# Купон «вырезать здесь» для border-image: пунктир по 40 px, углы 40 px, стороны повторяются.
+def coupon(line_color, seed):
+    n, dash, inset = 240, 40, 14
+    y, x = np.mgrid[:n, :n].astype(float)
+    out = np.zeros((n, n))
+    for along, across in [(x, y), (x, n - 1 - y), (y, x), (y, n - 1 - x)]:
+        phase = np.abs((along - dash / 2) % dash - dash / 2)  # 0 — середина просвета
+        ink = smooth(phase, 7, 9) * smooth(along, inset - 2, inset) * smooth(n - 1 - along, inset - 2, inset)
+        out = np.maximum(out, smooth(2.6 + 0.5 * noise(n, n, 1.6, seed) - np.abs(across - inset), -0.7, 0.7) * ink)
+    out *= np.clip(1 - 0.18 * np.clip(noise(n, n, 1.4, seed + 1), 0, 3), 0.45, 1)
+    return np.dstack([np.broadcast_to(line_color, (n, n, 3)), out])
+
+
+save("coupon.webp", coupon(rgb("#4a3524"), 181), 84)
+save("coupon-dark.webp", coupon(rgb("#c6b193"), 181), 84)
+
 # Маска рваной полосы (низ шапки, край кнопок): белое — видно.
 h, w = 64, 1600
 edge = 30 + 7 * noise(1, w, 2.4, 131)[0] + 1.6 * noise(1, w, 0.9, 132)[0]
@@ -561,6 +577,12 @@ ICONS = {
     ),
     "suitcase": thing("suitcase", RED, 0.7, 0.14, lift=0.6),
     "scale": thing("scale", RED, 0.85, 0.3),
+    # «Любая категория»: всё сразу, одной кучкой.
+    "heap": group(
+        (thing("popcorn", RED, 0.45, 0.3, lift=0.75, warm=True), 215, 215, -10, 0.86),
+        (thing("tome", RED, 0.7, 0.2, lift=0.6), 425, 270, 14, 0.8),
+        (thing("gamepad", RED, 0.6, 0.12), 320, 420, -6, 0.86),
+    ),
 }
 CELL = 200
 strip = np.zeros((CELL, CELL * len(ICONS), 4))

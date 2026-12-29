@@ -7,11 +7,9 @@ import { Field, Input } from "@/components/ui/Field";
 import { safeNext } from "@/domain/navigation";
 import { useAuth } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
-import { usePageTitle } from "@/lib/hooks";
 import { siteUrl, supabase } from "@/lib/supabase";
 
 function AuthLayout({ title, children, footer }: { title: string; children: ReactNode; footer?: ReactNode }) {
-  usePageTitle(title);
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(26rem,1fr)_1.1fr]">
       <main className="mx-auto flex w-full max-w-sm flex-col justify-center gap-6 px-4 py-10">

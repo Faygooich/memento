@@ -24,14 +24,13 @@ import {
   type FieldErrors,
   type WorkFormValues,
 } from "@/domain/work-form";
-import { useDebounced, usePageTitle } from "@/lib/hooks";
+import { useDebounced } from "@/lib/hooks";
 import { Link } from "react-router";
 
 const parseType = (value: string | null): MediaType | null => MEDIA_TYPES.find((t) => t === value) ?? null;
 
 /** Поиск → выбор → проверка. Всё состояние в адресе: «Назад» и обновление страницы работают. */
 export function AddPage() {
-  usePageTitle("Добавить произведение");
   const [params, setParams] = useSearchParams();
   const query = params.get("q") ?? "";
   const type = parseType(params.get("type"));
@@ -131,7 +130,6 @@ function ReviewStep({ provider, externalId }: { provider: string; externalId: st
 }
 
 export function ManualAddPage() {
-  usePageTitle("Добавить вручную");
   const [params] = useSearchParams();
   return (
     <>

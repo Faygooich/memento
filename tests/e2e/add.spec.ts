@@ -2,7 +2,7 @@ import { card, expect, items, seed, setRating, test } from "./fixtures.ts";
 
 test("2 и 3. поиск, выбор нужного из похожих, проверка и сохранение", async ({ anonymous: page, user: _user }) => {
   await page.goto("/");
-  await page.getByRole("banner").getByRole("link", { name: "Добавить произведение" }).click();
+  await page.getByRole("link", { name: "Добавить первое произведение" }).click();
   await page.getByLabel("Название").fill("Дюна");
   await page.getByRole("button", { name: "Найти" }).click();
 

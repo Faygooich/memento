@@ -25,7 +25,8 @@ export function useSettlingList(list: RefObject<HTMLElement | null>, items: unkn
     if (!root) return;
     // offsetLeft и offsetTop не видят transform, поэтому незаконченное движение не сбивает замер.
     const places: Layout["places"] = new Map();
-    for (const el of root.children as HTMLCollectionOf<HTMLElement>)
+    // Место для нового произведения всегда первое и лежит на столе заранее.
+    for (const el of root.querySelectorAll<HTMLElement>(":scope > :not([data-add])"))
       places.set(el, { x: el.offsetLeft, y: el.offsetTop });
     const before = previous.current;
     const width = root.clientWidth;

@@ -32,7 +32,6 @@ import { MEDIA, PROVIDERS, ROLE_CODES, ROLES } from "@/domain/media";
 import { countOf, formatDate, formatDay, formatYear } from "@/domain/format";
 import type { SearchCandidate, Work } from "@/domain/schemas";
 import { changedFields, parseWorkForm, toForm, type FieldErrors } from "@/domain/work-form";
-import { usePageTitle } from "@/lib/hooks";
 
 function WorkNotFound() {
   return (
@@ -47,7 +46,6 @@ export function WorkPage() {
   const work = useQuery(queries.work(id));
   const known = useKnownItem(id);
   const shown = work.data ?? known;
-  usePageTitle(shown?.display_title ?? "");
   if (work.isError)
     return work.error.message === "work_not_found" ? (
       <WorkNotFound />
@@ -400,7 +398,6 @@ function EditForm({ work, onClose }: { work: Work; onClose: () => void }) {
 
 /** Исправление ошибочно выбранного результата. */
 export function MatchPage() {
-  usePageTitle("Выбрать совпадение");
   const { id = "" } = useParams();
   const work = useQuery(queries.work(id));
   const navigate = useNavigate();

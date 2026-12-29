@@ -36,6 +36,7 @@ test("фон одинаков на всех вкладках, какой бы д
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.waitForLoadState("networkidle");
+    await expect.soft(page).toHaveTitle("MeMento");
     // Ниже последнего блока страница не продолжается пустой полосой.
     const tail = await page.evaluate(
       () => document.documentElement.scrollHeight - document.body.getBoundingClientRect().height,
@@ -74,4 +75,23 @@ test("быстрый поиск: кнопка библиотеки появля�
   await field.fill("Сталкер");
   await field.press("Enter");
   await expect(page).toHaveURL(/\/library\?q=/);
+});
+
+test("новое произведение добавляют из первой карточки, а не из шапки", async ({ anonymous: page, user }) => {
+  await seed(user, [{ display_title: "Сталкер" }]);
+  for (const [path, list] of [
+    ["/", "Недавно добавленное"],
+    ["/library", "Произведения"],
+  ] as const) {
+    await page.goto(path);
+    const first = page.getByRole("list", { name: list }).getByRole("listitem").first();
+    await expect(first.getByRole("link", { name: "Добавить произведение" })).toBeVisible();
+    await expect(page.getByRole("banner").getByRole("link", { name: "Добавить произведение" })).toHaveCount(0);
+    // Нажимается вся карточка, а не только надпись.
+    await first.click({ position: { x: 14, y: 90 } });
+    await expect(page).toHaveURL(/\/add$/);
+    await page.goto(path);
+    await first.getByRole("link", { name: "или вручную" }).click();
+    await expect(page).toHaveURL(/\/add\/manual$/);
+  }
 });

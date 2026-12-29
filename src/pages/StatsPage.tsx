@@ -9,10 +9,8 @@ import { Toggle } from "@/components/ui/Toggle";
 import { MEDIA, MEDIA_TYPES, STATUS, STATUSES } from "@/domain/media";
 import { addedByMonth, addedByYear, type Bucket } from "@/domain/stats";
 import { cn } from "@/lib/cn";
-import { usePageTitle } from "@/lib/hooks";
 
 export function StatsPage() {
-  usePageTitle("Статистика");
   const stats = useQuery(queries.stats);
   if (stats.isPending)
     return (

@@ -13,14 +13,12 @@ import { WorkItems, WorkItemsSkeleton } from "@/components/WorkItems";
 import { formatRating } from "@/domain/format";
 import { MEDIA, MEDIA_TYPES, STATUS } from "@/domain/media";
 import type { LibraryItem } from "@/domain/schemas";
-import { usePageTitle } from "@/lib/hooks";
 
 const RECENT = 12;
 /** Правка в первые секунды — это ещё добавление, а не изменение. */
 const isChanged = (item: LibraryItem) => Date.parse(item.updated_at) - Date.parse(item.added_at) > 10_000;
 
 export function HomePage() {
-  usePageTitle("");
   const added = useQuery(queries.entries({ p_sort: "added_at", p_dir: "desc", p_limit: RECENT }));
   const updated = useQuery(queries.entries({ p_sort: "updated_at", p_dir: "desc", p_limit: RECENT }));
   const collections = useQuery(queries.collections);
@@ -50,7 +48,7 @@ export function HomePage() {
               </ButtonLink>
             }
           >
-            <WorkItems items={added.data.items} view="grid" label="Недавно добавленное" />
+            <WorkItems items={added.data.items} view="grid" label="Недавно добавленное" addable />
           </Section>
           {pinned.length > 0 && (
             <Section

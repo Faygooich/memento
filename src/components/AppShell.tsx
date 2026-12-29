@@ -67,9 +67,6 @@ export function AppShell() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-1.5">
-            <ButtonLink to="/add" variant="primary" className="max-md:hidden">
-              <Plus aria-hidden /> <span className="max-lg:sr-only">Добавить произведение</span>
-            </ButtonLink>
             <ButtonLink to="/settings" variant="ghost" size="icon" aria-label="Настройки">
               <Settings className="size-6!" aria-hidden />
             </ButtonLink>

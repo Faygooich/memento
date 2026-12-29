@@ -9,12 +9,6 @@ export function useDebounced<T>(value: T, delayMs: number): T {
   return debounced;
 }
 
-export function usePageTitle(title: string) {
-  useEffect(() => {
-    document.title = title ? `${title} — MeMento` : "MeMento";
-  }, [title]);
-}
-
 // Настройка этого устройства: синхронизируется между вкладками, переживает перезагрузку.
 const listeners = new Set<() => void>();
 function subscribe(listener: () => void) {

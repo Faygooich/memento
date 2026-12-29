@@ -59,6 +59,7 @@ export async function setRating(page: Page, trigger: Locator, value: string) {
     .click();
 }
 
-export const items = (page: Page, list = "Произведения") => page.getByRole("list", { name: list }).locator("> li");
+export const items = (page: Page, list = "Произведения") =>
+  page.getByRole("list", { name: list }).locator("> li:not([data-add])");
 export const card = (page: Page, title: string, list?: string) =>
   items(page, list).filter({ has: page.getByRole("link", { name: title }) });

@@ -46,6 +46,7 @@ export const Cottage = snip("house");
 export const Books = snip("books");
 export const Suitcase = snip("suitcase");
 export const Scale = snip("scale");
+export const Heap = snip("heap");
 
 export const ArrowDown = stamp("arrow-down");
 export const ArrowDownUp = stamp("arrow-down-up");
