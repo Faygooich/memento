@@ -52,6 +52,18 @@ Netlify и Cloudflare Pages берут заголовки безопасност
 
 Если у Supabase свой домен, впишите его в `connect-src` в `public/_headers`.
 
+### GitHub Pages
+
+Сборка и выкладка описаны в `.github/workflows/pages.yml` и запускаются при каждом пуше в `main`.
+
+1. Settings → Pages → Source: **GitHub Actions**. С вариантом «Deploy from a branch» GitHub раздаёт исходники, и вместо сайта видна пустая страница.
+2. Settings → Secrets and variables → Actions → **Variables**: добавьте `VITE_SUPABASE_URL` и `VITE_SUPABASE_PUBLISHABLE_KEY` из таблицы выше.
+3. Actions → «Сайт» → Run workflow: сборка подхватит новые значения.
+
+Сайт откроется по адресу `https://ИМЯ.github.io/memento/`. В `ALLOWED_ORIGINS` впишите его без папки (`https://ИМЯ.github.io`), а в Supabase Site URL и Redirect URLs — с папкой.
+
+Своих заголовков Pages не позволяет, поэтому CSP вписывается в страницу при сборке, а запрета встраивать сайт в чужой фрейм (`frame-ancestors`) нет. Прямые ссылки открываются через `404.html`: страница работает, хотя код ответа — 404. Если это важно, выберите Netlify или Cloudflare Pages.
+
 ## 4. Вход
 
 Supabase → Authentication:

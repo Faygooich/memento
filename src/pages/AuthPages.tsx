@@ -8,7 +8,7 @@ import { safeNext } from "@/domain/navigation";
 import { useAuth } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
 import { usePageTitle } from "@/lib/hooks";
-import { supabase } from "@/lib/supabase";
+import { siteUrl, supabase } from "@/lib/supabase";
 
 function AuthLayout({ title, children, footer }: { title: string; children: ReactNode; footer?: ReactNode }) {
   usePageTitle(title);
@@ -147,7 +147,7 @@ export function SignupPage() {
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: { data: { display_name: name.trim() }, emailRedirectTo: window.location.origin },
+      options: { data: { display_name: name.trim() }, emailRedirectTo: siteUrl },
     });
     if (error) throw error;
     if (!data.session) return "Мы отправили письмо. Откройте ссылку из него, чтобы подтвердить почту.";
@@ -194,7 +194,7 @@ export function ForgotPage() {
   const [email, setEmail] = useState("");
   const form = useAuthForm(async () => {
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/reset`,
+      redirectTo: `${siteUrl}reset`,
     });
     if (error) throw error;
     // Не сообщаем, существует ли аккаунт.

@@ -31,51 +31,54 @@ function RouteError() {
   );
 }
 
-export const router = createBrowserRouter([
-  {
-    errorElement: <RouteError />,
-    hydrateFallbackElement: <Loading className="px-6" />,
-    children: [
-      { path: "/login", element: <LoginPage /> },
-      { path: "/signup", element: <SignupPage /> },
-      { path: "/forgot", element: <ForgotPage /> },
-      { path: "/reset", element: <ResetPage /> },
-      {
-        element: <Protected />,
-        children: [
-          {
-            errorElement: <RouteError />,
-            children: [
-              { path: "/", element: <HomePage /> },
-              { path: "/library", element: <LibraryPage /> },
-              { path: "/add", lazy: async () => ({ Component: (await import("@/pages/AddPage")).AddPage }) },
-              {
-                path: "/add/manual",
-                lazy: async () => ({ Component: (await import("@/pages/AddPage")).ManualAddPage }),
-              },
-              { path: "/work/:id", lazy: async () => ({ Component: (await import("@/pages/WorkPage")).WorkPage }) },
-              {
-                path: "/work/:id/match",
-                lazy: async () => ({ Component: (await import("@/pages/WorkPage")).MatchPage }),
-              },
-              {
-                path: "/collections",
-                lazy: async () => ({ Component: (await import("@/pages/CollectionsPage")).CollectionsPage }),
-              },
-              {
-                path: "/collections/:id",
-                lazy: async () => ({ Component: (await import("@/pages/CollectionsPage")).CollectionPage }),
-              },
-              { path: "/stats", lazy: async () => ({ Component: (await import("@/pages/StatsPage")).StatsPage }) },
-              {
-                path: "/settings",
-                lazy: async () => ({ Component: (await import("@/pages/SettingsPage")).SettingsPage }),
-              },
-              { path: "*", element: <NotFound /> },
-            ],
-          },
-        ],
-      },
-    ],
-  },
-]);
+export const router = createBrowserRouter(
+  [
+    {
+      errorElement: <RouteError />,
+      hydrateFallbackElement: <Loading className="px-6" />,
+      children: [
+        { path: "/login", element: <LoginPage /> },
+        { path: "/signup", element: <SignupPage /> },
+        { path: "/forgot", element: <ForgotPage /> },
+        { path: "/reset", element: <ResetPage /> },
+        {
+          element: <Protected />,
+          children: [
+            {
+              errorElement: <RouteError />,
+              children: [
+                { path: "/", element: <HomePage /> },
+                { path: "/library", element: <LibraryPage /> },
+                { path: "/add", lazy: async () => ({ Component: (await import("@/pages/AddPage")).AddPage }) },
+                {
+                  path: "/add/manual",
+                  lazy: async () => ({ Component: (await import("@/pages/AddPage")).ManualAddPage }),
+                },
+                { path: "/work/:id", lazy: async () => ({ Component: (await import("@/pages/WorkPage")).WorkPage }) },
+                {
+                  path: "/work/:id/match",
+                  lazy: async () => ({ Component: (await import("@/pages/WorkPage")).MatchPage }),
+                },
+                {
+                  path: "/collections",
+                  lazy: async () => ({ Component: (await import("@/pages/CollectionsPage")).CollectionsPage }),
+                },
+                {
+                  path: "/collections/:id",
+                  lazy: async () => ({ Component: (await import("@/pages/CollectionsPage")).CollectionPage }),
+                },
+                { path: "/stats", lazy: async () => ({ Component: (await import("@/pages/StatsPage")).StatsPage }) },
+                {
+                  path: "/settings",
+                  lazy: async () => ({ Component: (await import("@/pages/SettingsPage")).SettingsPage }),
+                },
+                { path: "*", element: <NotFound /> },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+  { basename: import.meta.env.BASE_URL },
+);

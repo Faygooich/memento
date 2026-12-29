@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { readFileSync } from "node:fs";
+import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
 const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
@@ -27,8 +28,21 @@ function hostingHeaders(): Record<string, string> {
   return local;
 }
 
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
+/** GitHub Pages не даёт задать заголовки, поэтому там политика вписывается в саму страницу. */
+const cspInPage: Plugin = {
+  name: "csp-in-page",
+  transformIndexHtml() {
+    const policy = /Content-Security-Policy: (.*)/.exec(readFileSync(path("./public/_headers"), "utf8"))![1]!;
+    // frame-ancestors браузеры понимают только в заголовке.
+    const content = policy.replace(/; frame-ancestors [^;]*/, "");
+    return [{ tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content }, injectTo: "head-prepend" }];
+  },
+};
+
+export default defineConfig(({ mode }) => ({
+  // На GitHub Pages сайт живёт не в корне домена, а в папке с именем репозитория.
+  base: mode === "pages" ? (process.env.BASE_PATH ?? "/memento/") : "/",
+  plugins: [react(), tailwindcss(), mode === "pages" && cspInPage],
   resolve: { alias: { "@": path("./src"), "@shared": path("./supabase/functions/_shared") } },
   // Мелкие шрифты Vite по умолчанию вшивает как data:, а CSP разрешает шрифты только с нашего адреса.
   build: { assetsInlineLimit: 0 },
@@ -58,4 +72,4 @@ export default defineConfig({
       },
     ],
   },
-});
+}));
