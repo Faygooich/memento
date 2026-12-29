@@ -30,26 +30,30 @@ for (const [scheme, width] of [
       sort_config: { by: "title", dir: "asc" },
       rules: { match: "all", conditions: [{ field: "status", op: "in", value: ["completed"] }] },
     });
-    // Полная компания: восемь столбцов и все цвета, кроме двух.
-    const colors = ["ochre", "mustard", "grass", "pine", "sea", "sky", "ink"];
+    // Полное произведение: восемь человек, один без оценки, и ещё одно приглашение без ответа.
+    const colors = ["cherry", "mustard", "lime", "pine", "mint", "sky", "violet"];
     const friends = await Promise.all(colors.map(() => createUser(localStack(), "e2e")));
     guests.push(...friends);
-    await user.client.rpc("create_company", { p_title: "Киноночи", p_name: "Лера", p_color: "rose" });
-    const { data: companies } = await user.client.rpc("list_companies");
+    await user.client.rpc("share_title", { p_work_id: id, p_name: "Лера", p_color: "poppy" });
+    const { data: shares } = await user.client.rpc("title_shares", { p_work_id: id });
     for (const [i, friend] of friends.entries()) {
-      await seed(friend, [
-        {
-          display_title: "Доктор Стрейнджлав, или Как я научился не волноваться и полюбил атомную бомбу",
-          release_year: 1964,
-          personal_rating: i + 2.5,
-        },
-      ]);
-      await friend.client.rpc("join_company", {
-        p_code: companies[0].invite_code,
+      const { data: work } = await friend.client.rpc("join_title", {
+        p_code: shares[0].invite_code,
         p_name: i ? `Друг ${i}` : "Константинопольский",
         p_color: colors[i],
       });
+      if (i < 6)
+        await friend.client
+          .from("user_library")
+          .update({ personal_rating: i + 2.5 })
+          .eq("work_id", work);
     }
+    const [book] = await seed(friends[0]!, [
+      { display_title: "Четвертьфинальная сверхвыразительность", media_type: "book" },
+    ]);
+    const { data: hers } = await friends[0]!.client.rpc("share_title", { p_work_id: book });
+    await friends[0]!.client.rpc("invite_friend", { p_title: hers, p_user: user.id });
+    const { data: invites } = await user.client.rpc("list_invites");
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
     await page.setViewportSize({ width, height: 844 });
 
@@ -80,8 +84,8 @@ for (const [scheme, width] of [
     for (const path of [
       "/",
       "/library",
-      "/library/shared",
       "/join/nothing",
+      `/join/${invites[0].invite_code}`,
       `/work/${id}`,
       "/add?q=Дюна 2021",
       "/add/manual",
@@ -95,15 +99,21 @@ for (const [scheme, width] of [
       await page.waitForLoadState("networkidle");
       await check(path);
     }
-    await page.goto("/library/shared");
-    await page.getByRole("button", { name: "Люди", exact: true }).click();
+    await page.goto("/library");
+    await page.getByRole("button", { name: "Список", exact: true }).click();
+    await check("библиотека списком");
+    await page.getByRole("button", { name: /^Действия: Доктор/ }).click();
+    await page.getByRole("menuitem", { name: "Позвать друзей" }).click();
+    await expect(page.getByLabel("Ссылка-приглашение")).toBeVisible();
     await backDialog();
-    await check("люди");
-    for (const tight of [320, 768, 1024]) {
-      await page.setViewportSize({ width: tight, height: 844 });
-      await page.goto("/library/shared");
-      await expect(page.getByRole("row", { name: /Стрейнджлав/ })).toBeVisible();
-      await check(`общая таблица ${tight}px`);
+    await check("позвать друзей");
+    await page.setViewportSize({ width: 320, height: 844 });
+    await check("позвать друзей 320px");
+    for (const path of ["/library", `/work/${id}`, `/join/${invites[0].invite_code}`]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading").first()).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      await check(`${path} 320px`);
     }
     // Самая тесная шапка: разделы уже наверху, а места ещё мало.
     await page.setViewportSize({ width: 768, height: 844 });

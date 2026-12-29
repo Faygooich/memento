@@ -13,6 +13,8 @@ export interface LibraryFilters {
   ratingMin: number | null;
   ratingMax: number | null;
   unrated: boolean;
+  /** Только то, на что мы с друзьями позвали друг друга. */
+  shared: boolean;
   sort: SortConfig;
   page: number;
 }
@@ -57,6 +59,7 @@ export function parseFilters(params: URLSearchParams): LibraryFilters {
     ratingMin: unrated ? null : number(params.get("rmin"), 1, 10),
     ratingMax: unrated ? null : number(params.get("rmax"), 1, 10),
     unrated,
+    shared: params.get("friends") === "1",
     sort: by ? { by, dir: dir === "asc" || dir === "desc" ? dir : SORT_LABELS[by].first } : DEFAULT_SORT,
     page: Math.max(1, Math.floor(number(params.get("page"), 1, 100000) ?? 1)),
   };
@@ -76,6 +79,7 @@ export function serializeFilters(filters: LibraryFilters): URLSearchParams {
   set("rmin", filters.ratingMin);
   set("rmax", filters.ratingMax);
   if (filters.unrated) params.set("unrated", "1");
+  if (filters.shared) params.set("friends", "1");
   if (filters.sort.by !== DEFAULT_SORT.by || filters.sort.dir !== DEFAULT_SORT.dir) {
     params.set("sort", filters.sort.by);
     params.set("dir", filters.sort.dir);
@@ -91,7 +95,8 @@ export function countActive(filters: LibraryFilters): number {
     Number(filters.statuses.length > 0) +
     Number(filters.genres.length > 0) +
     Number(filters.yearFrom !== null || filters.yearTo !== null) +
-    Number(filters.ratingMin !== null || filters.ratingMax !== null || filters.unrated)
+    Number(filters.ratingMin !== null || filters.ratingMax !== null || filters.unrated) +
+    Number(filters.shared)
   );
 }
 
@@ -113,6 +118,7 @@ export function toSearchArgs(filters: LibraryFilters) {
     p_rating_min: filters.ratingMin,
     p_rating_max: filters.ratingMax,
     p_unrated: filters.unrated,
+    p_shared: filters.shared,
     p_sort: filters.sort.by,
     p_dir: filters.sort.dir,
     p_limit: PAGE_SIZE,

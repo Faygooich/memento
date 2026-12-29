@@ -30,203 +30,200 @@ const site = (score: number) => [
 let anna: TestUser;
 let boris: TestUser;
 let stranger: TestUser;
-let company: string;
+let title: string;
 let code: string;
-let hidden: string;
 let duneOfAnna: string;
 let duneOfBoris: string;
-let onlyAnna: string;
+let privateOfAnna: string;
+
+const share = async (user: TestUser, workId: string) => (await call(user, "title_shares", { p_work_id: workId }))[0];
+const join = (user: TestUser, args: Record<string, unknown> = {}) =>
+  call(user, "join_title", { p_code: code, ...args });
 
 beforeAll(async () => {
   [anna, boris, stranger] = await Promise.all([person("anna"), person("boris"), person("stranger")]);
-  company = await call(anna, "create_company", { p_title: "Кухня", p_name: "Аня", p_color: "rose" });
-  code = (await call(anna, "list_companies"))[0].invite_code;
-  await call(boris, "join_company", { p_code: code, p_name: "Боря", p_color: "sea" });
-
-  duneOfAnna = await save(anna, film(1, "Дюна", { personal_rating: 9, notes: "тайная заметка", ratings: site(8) }));
-  duneOfBoris = await save(boris, film(1, "Дюна", { personal_rating: 5, ratings: site(8) }));
-  onlyAnna = await save(anna, film(2, "Сталкер", { status: "completed", genres: ["Драма"], personal_rating: 10 }));
-  hidden = await save(anna, film(3, "Стыдное", { personal_rating: 10 }));
-  await anna.client.from("user_library").update({ is_private: true }).eq("work_id", hidden).throwOnError();
-  // Та же картина, занесённая вручную, и одноимённая другого года.
-  await save(anna, film(4, "Солярис", { release_year: 1972, personal_rating: 8 }));
-  await save(boris, { display_title: "СОЛЯРИС!", release_year: 1972, personal_rating: 7 });
-  await save(boris, { display_title: "Солярис", release_year: 2002, status: "planned" });
+  duneOfAnna = await save(
+    anna,
+    film(1, "Дюна", { personal_rating: 9, notes: "тайная заметка", genres: ["Фантастика"], ratings: site(8) }),
+  );
+  privateOfAnna = await save(anna, film(2, "Сталкер", { personal_rating: 10 }));
+  await anna.client
+    .from("work_ratings")
+    .insert({ work_id: duneOfAnna, provider: "manual", source_name: "IMDb", kind: "audience", score: 8, scale_max: 10 })
+    .throwOnError();
+  title = await call(anna, "share_title", { p_work_id: duneOfAnna, p_name: "Аня", p_color: "rose" });
+  code = (await share(anna, duneOfAnna)).invite_code;
+  duneOfBoris = await join(boris, { p_name: "Боря", p_color: "sea" });
 }, 30_000);
 afterAll(() => Promise.all(users.map((u) => removeUser(stack, u))));
 
-const table = (user: TestUser, args = {}) => call(user, "company_table", { p_company: company, ...args });
-const titles = async (user: TestUser, args = {}) => (await table(user, args)).items.map((i: any) => i.display_title);
+const marks = async (user: TestUser, ...ids: string[]) => call(user, "friend_marks", { p_work_ids: ids });
 
-describe("общая таблица", () => {
-  it("сводит одно произведение разных людей в строку", async () => {
-    const { total, items } = await table(anna);
-    expect(total).toBe(4);
-    const dune = items.find((i: any) => i.display_title === "Дюна");
-    expect(dune).toMatchObject({ work_id: duneOfAnna, is_mine: true, average: 7, spread: 4, audience: 8 });
-    expect(new Map(dune.marks.map((m: any) => [m.user_id, m.rating]))).toEqual(
-      new Map([
-        [anna.id, 9],
-        [boris.id, 5],
-      ]),
-    );
+describe("приглашение на произведение", () => {
+  it("заводит приглашённому свою карточку в планах, без чужого личного", async () => {
+    const work = await call(boris, "get_work", { p_work_id: duneOfBoris });
+    expect(work).toMatchObject({ display_title: "Дюна", status: "planned", personal_rating: null, notes: "" });
+    expect(work.genres).toEqual(["Фантастика"]);
+    expect(work.ratings.map((r: any) => r.source_name)).toEqual(["TMDB"]);
+    expect(work).not.toHaveProperty("is_private");
+    // Своя карточка, а не чужая.
+    const { data } = await boris.client.from("works").select("owner_id").eq("id", duneOfBoris).single();
+    expect(data!.owner_id).toBe(boris.id);
   });
-  it("ручная карточка примыкает к записи каталога того же года, но не другого", async () => {
-    const solaris = (await table(boris, { p_query: "солярис", p_sort: "year", p_dir: "asc" })).items;
-    expect(solaris.map((i: any) => [i.release_year, i.marks.length])).toEqual([
-      [1972, 2],
-      [2002, 1],
+
+  it("повторное согласие ничего не меняет", async () => {
+    expect(await join(boris, { p_color: "ink" })).toBe(duneOfBoris);
+    expect(await call(anna, "share_title", { p_work_id: duneOfAnna })).toBe(title);
+    expect((await share(anna, duneOfAnna)).members).toMatchObject([
+      { user_id: anna.id, name: "Аня", color: "rose", is_me: true },
+      { user_id: boris.id, name: "Боря", color: "sea", is_me: false },
     ]);
   });
-  it("показывает общее и новое для меня, сортирует по спорности", async () => {
-    expect(new Set(await titles(boris, { p_show: "common" }))).toEqual(new Set(["Дюна", "СОЛЯРИС!"]));
-    expect(await titles(boris, { p_show: "new" })).toEqual(["Сталкер"]);
-    expect((await titles(boris, { p_sort: "spread" }))[0]).toBe("Дюна");
-    expect(await titles(boris, { p_sort: "title", p_dir: "asc", p_limit: 1, p_offset: 1 })).toEqual(["Солярис"]);
-    expect(await titles(boris, { p_types: ["game"] })).toEqual([]);
+
+  it("узнаёт то, что у человека уже есть: по каталогу и занесённое вручную", async () => {
+    const guest = await person("guest");
+    const own = await save(guest, film(1, "Дюна: часть первая", { personal_rating: 4 }));
+    expect(await join(guest, { p_name: "Гость", p_color: "pine" })).toBe(own);
+    expect((await marks(anna, duneOfAnna))[duneOfAnna].map((m: any) => m.rating)).toEqual([4, null]);
+
+    const manual = await save(anna, { display_title: "Солярис", release_year: 1972 });
+    await call(anna, "share_title", { p_work_id: manual });
+    await save(guest, { display_title: "Солярис", release_year: 2002 });
+    const same = await save(guest, { display_title: "СОЛЯРИС!", release_year: 1972 });
+    expect(await call(guest, "join_title", { p_code: (await share(anna, manual)).invite_code })).toBe(same);
+    await call(guest, "leave_title", { p_title: title, p_user: guest.id });
   });
-  it("считает, насколько сходятся вкусы между собой и с сайтами", async () => {
-    const people = await call(anna, "company_people", { p_company: company });
-    expect(people[boris.id]).toMatchObject({ rated: 2, average: 6, common: 2, distance: 2.5, sites_lean: -3 });
-    expect(people[anna.id]).toMatchObject({ rated: 3, average: 9, common: 0, sites_common: 1, sites_lean: 1 });
+
+  it("знакомого зовут без ссылки, незнакомого нельзя", async () => {
+    const work = await save(anna, film(5, "Чернобыль", { media_type: "series" }));
+    const id = await call(anna, "share_title", { p_work_id: work });
+    expect((await call(anna, "list_friends")).map((f: any) => f.user_id)).toContain(boris.id);
+    expect(await call(stranger, "list_friends")).toEqual([]);
+    await expect(call(anna, "invite_friend", { p_title: id, p_user: stranger.id })).rejects.toThrow("friend_not_found");
+    await call(anna, "invite_friend", { p_title: id, p_user: boris.id });
+    await call(anna, "invite_friend", { p_title: id, p_user: boris.id });
+    expect((await share(anna, work)).invited).toMatchObject([{ user_id: boris.id, by_me: true }]);
+
+    // До согласия никто ничего не видит.
+    expect(await marks(anna, work)).toEqual({});
+    const [invite, ...rest] = await call(boris, "list_invites");
+    expect(rest).toEqual([]);
+    expect(invite).toMatchObject({ display_title: "Чернобыль", from: { name: "Аня" }, title_id: id });
+    await call(boris, "decline_invite", { p_title: id });
+    expect(await call(boris, "list_invites")).toEqual([]);
+
+    await call(anna, "invite_friend", { p_title: id, p_user: boris.id });
+    await call(boris, "join_title", { p_code: invite.invite_code });
+    expect(await call(boris, "list_invites")).toEqual([]);
+    expect((await marks(anna, work))[work]).toHaveLength(1);
   });
-  it("отдаёт оценки друзей к моей карточке", async () => {
-    const marks = await call(boris, "friend_marks", { p_work_ids: [duneOfBoris] });
-    expect(marks).toEqual({
-      [duneOfBoris]: [{ user_id: anna.id, name: "Аня", color: "rose", status: "planned", rating: 9 }],
-    });
-    // Чужой номер ничего не раскрывает: ответ бывает только о своих карточках.
-    expect(await call(boris, "friend_marks", { p_work_ids: [duneOfAnna] })).toEqual({});
-  });
-  it("карточку друга можно взять себе без его личных данных", async () => {
-    const payload = await call(boris, "shared_work", { p_work_id: onlyAnna });
-    expect(payload).toMatchObject({
-      display_title: "Сталкер",
-      genres: ["Драма"],
-      external: { external_id: "movie/2" },
-    });
-    for (const field of ["notes", "personal_rating", "status"]) expect(payload).not.toHaveProperty(field);
-    const copy = await save(boris, payload);
-    expect(await call(boris, "get_work", { p_work_id: copy })).toMatchObject({
-      personal_rating: null,
-      genres: ["Драма"],
-      is_private: false,
-    });
-    await boris.client.from("works").delete().eq("id", copy).throwOnError();
+
+  it("находит общее фильтром", async () => {
+    const found = async (user: TestUser) =>
+      (await call(user, "search_library", { p_shared: true, p_sort: "title" })).items.map((i: any) => i.display_title);
+    expect(await found(boris)).toEqual(["Чернобыль", "Дюна"]);
+    expect(await found(stranger)).toEqual([]);
+    expect((await call(anna, "search_library")).items.map((i: any) => i.display_title)).toContain("Сталкер");
   });
 });
 
-describe("что остаётся личным", () => {
-  it("скрытое видит только хозяин, а строки из одного скрытого нет ни у кого", async () => {
-    expect(await titles(boris)).not.toContain("Стыдное");
-    expect(await titles(anna)).not.toContain("Стыдное");
-    await expect(call(boris, "shared_work", { p_work_id: hidden })).rejects.toThrow("work_not_found");
-    const twin = await save(boris, film(3, "Стыдное", { personal_rating: 4 }));
-    expect((await table(boris, { p_query: "стыдное" })).items[0]).toMatchObject({ average: 4, marks: [{ rating: 4 }] });
-    expect(await call(boris, "friend_marks", { p_work_ids: [twin] })).toEqual({});
-    // Хозяин видит своё с пометкой, в среднюю оно не входит.
-    const mine = (await table(anna, { p_query: "стыдное" })).items[0];
-    expect(mine).toMatchObject({ average: 4, spread: null });
-    expect(mine.marks).toContainEqual(expect.objectContaining({ user_id: anna.id, is_private: true }));
-    await boris.client.from("works").delete().eq("id", twin).throwOnError();
-  });
-  it("заметки не уходят ни одной функцией", async () => {
-    const seen = await Promise.all([
-      table(boris),
-      call(boris, "company_people", { p_company: company }),
-      call(boris, "friend_marks", { p_work_ids: [duneOfBoris] }),
-      call(boris, "shared_work", { p_work_id: duneOfAnna }),
-      call(boris, "list_companies"),
+describe("что не видно", () => {
+  it("остальная библиотека, заметки и коллекции", async () => {
+    const seen = await marks(boris, duneOfBoris, duneOfAnna, privateOfAnna);
+    expect(Object.keys(seen)).toEqual([duneOfBoris]);
+    expect(Object.keys(seen[duneOfBoris][0]).sort()).toEqual(["color", "is_me", "name", "rating", "status", "user_id"]);
+    const everything = JSON.stringify([
+      seen,
+      await call(boris, "title_shares", { p_work_id: duneOfBoris }),
+      await call(boris, "list_friends"),
+      await call(boris, "preview_invite", { p_code: code }),
     ]);
-    expect(JSON.stringify(seen)).not.toContain("тайная заметка");
+    expect(everything).not.toMatch(/тайная|Сталкер|example\.test/);
   });
-  it("прямой доступ к таблицам друзей по-прежнему закрыт", async () => {
-    for (const name of ["works", "user_library", "library_entries", "work_ratings"]) {
-      const owner = name === "user_library" || name === "library_entries" ? "user_id" : "owner_id";
-      expect((await boris.client.from(name).select("*").eq(owner, anna.id)).data, name).toEqual([]);
+
+  it("по чужой карточке нельзя ни узнать, ни позвать", async () => {
+    expect(await call(boris, "title_shares", { p_work_id: duneOfAnna })).toEqual([]);
+    await expect(call(boris, "share_title", { p_work_id: privateOfAnna })).rejects.toThrow("work_not_found");
+  });
+
+  it("постороннему — только произведение и люди, и только по ссылке", async () => {
+    const preview = await call(stranger, "preview_invite", { p_code: code });
+    expect(preview).toMatchObject({ display_title: "Дюна", work_id: null });
+    expect(JSON.stringify(preview)).not.toMatch(/rating|status|notes/);
+    expect(await call(stranger, "preview_invite", { p_code: "нет" })).toBeNull();
+    for (const [fn, args] of [
+      ["invite_friend", { p_title: title, p_user: anna.id }],
+      ["reset_title_link", { p_title: title }],
+      ["leave_title", { p_title: title, p_user: anna.id }],
+    ] as const)
+      await expect(call(stranger, fn, args)).rejects.toThrow("share_not_found");
+    await expect(call(stranger, "join_title", { p_code: "нет" })).rejects.toThrow("invite_not_found");
+  });
+
+  it("таблицы закрыты, без входа не работает ничего", async () => {
+    for (const name of ["shared_titles", "shared_title_members", "shared_title_invites"]) {
+      expect((await anna.client.from(name).select()).error?.code).toBe("42501");
+      expect((await anonClient(stack).from(name).select()).error?.code).toBe("42501");
     }
-    expect((await boris.client.from("profiles").select("id")).data).toEqual([{ id: boris.id }]);
-    await boris.client.from("user_library").update({ is_private: false }).eq("work_id", hidden);
-    expect((await call(anna, "get_work", { p_work_id: hidden })).is_private).toBe(true);
-    for (const name of ["companies", "company_members"])
-      expect((await boris.client.from(name).select("*")).error?.code, name).toBe("42501");
-  });
-  it("посторонний не узнаёт ничего", async () => {
-    for (const [fn, args] of [
-      ["company_table", { p_company: company }],
-      ["company_people", { p_company: company }],
-      ["rename_company", { p_company: company, p_title: "x" }],
-      ["reset_invite", { p_company: company }],
-      ["remove_member", { p_company: company, p_user: anna.id }],
-      ["remove_member", { p_company: company, p_user: stranger.id }],
-    ] as const)
-      await expect(call(stranger, fn, args), fn).rejects.toThrow("company_not_found");
-    await expect(call(stranger, "shared_work", { p_work_id: duneOfAnna })).rejects.toThrow("work_not_found");
-    expect(await call(stranger, "friend_marks", { p_work_ids: [duneOfAnna] })).toEqual({});
-    expect(await call(stranger, "list_companies")).toEqual([]);
-    expect(await call(stranger, "preview_company", { p_code: "нет такого" })).toBeNull();
-  });
-  it("без входа закрыто всё", async () => {
-    const anon = anonClient(stack);
-    for (const [fn, args] of [
-      ["list_companies", {}],
-      ["preview_company", { p_code: code }],
-      ["join_company", { p_code: code, p_name: "x", p_color: "ink" }],
-      ["company_table", { p_company: company }],
-      ["friend_marks", { p_work_ids: [duneOfAnna] }],
-      ["shared_work", { p_work_id: duneOfAnna }],
-    ] as const)
-      expect((await anon.rpc(fn, args)).error?.code, fn).toBe("42501");
+    for (const fn of ["list_friends", "list_invites"])
+      expect((await anonClient(stack).rpc(fn)).error?.code).toBe("42501");
+    expect((await anonClient(stack).rpc("join_title", { p_code: code })).error?.code).toBe("42501");
+    // Прежние функции отдавали бы библиотеку целиком: их больше нет.
+    expect((await anna.client.rpc("list_companies")).error?.code).toBe("PGRST202");
   });
 });
 
-describe("компания", () => {
-  it("цвет внутри компании не повторяется, список цветов совпадает с базой", async () => {
+describe("цвета и люди", () => {
+  it("цвет на произведении не повторяется, имя и цвет обязательны", async () => {
     await expect(call(boris, "set_color", { p_color: "rose" })).rejects.toThrow("color_taken");
-    await expect(call(stranger, "join_company", { p_code: code, p_name: "Х", p_color: "sea" })).rejects.toThrow(
-      "color_taken",
-    );
-    await expect(call(stranger, "join_company", { p_code: code, p_name: " ", p_color: "ink" })).rejects.toThrow(
-      "identity_required",
-    );
+    await expect(join(stranger, { p_name: "Х", p_color: "sea" })).rejects.toThrow("color_taken");
+    await expect(join(stranger, { p_color: "ink" })).rejects.toThrow("identity_required");
+    await expect(join(stranger, { p_name: "Х" })).rejects.toThrow("identity_required");
+    // Неудача не оставляет карточку.
+    expect((await call(stranger, "search_library")).total).toBe(0);
     for (const color of COLORS) await call(stranger, "set_color", { p_color: color });
     expect((await stranger.client.rpc("set_color", { p_color: "beige" })).error?.code).toBe("23514");
-    expect((await stranger.client.from("profiles").update({ color: "rose" }).eq("id", stranger.id)).error?.code).toBe(
-      "42501",
-    );
   });
-  it("управляет только главный; убранный теряет доступ и старую ссылку", async () => {
+
+  it("главный убирает людей и меняет ссылку, выйти может каждый", async () => {
     const guest = await person("guest");
-    await call(guest, "join_company", { p_code: code, p_name: "Гость", p_color: "ink" });
-    await call(guest, "join_company", { p_code: code, p_name: "Гость", p_color: "ink" });
-    expect((await call(guest, "list_companies"))[0]).toMatchObject({ is_head: false, members: { length: 3 } });
-    for (const [fn, args] of [
-      ["rename_company", { p_title: "x" }],
-      ["reset_invite", {}],
-      ["remove_member", { p_user: anna.id }],
-    ] as const)
-      await expect(call(guest, fn, { p_company: company, ...args }), fn).rejects.toThrow("only_head");
-    await call(anna, "remove_member", { p_company: company, p_user: guest.id });
-    await expect(call(guest, "company_table", { p_company: company })).rejects.toThrow("company_not_found");
-    await expect(call(guest, "join_company", { p_code: code, p_name: "Гость", p_color: "ink" })).rejects.toThrow(
-      "invite_not_found",
+    const work = await join(guest, { p_name: "Гость", p_color: "ink" });
+    await expect(call(guest, "leave_title", { p_title: title, p_user: boris.id })).rejects.toThrow("only_head");
+    await expect(call(guest, "reset_title_link", { p_title: title })).rejects.toThrow("only_head");
+    await call(anna, "leave_title", { p_title: title, p_user: guest.id });
+    await expect(join(guest)).rejects.toThrow("invite_not_found");
+    // Карточка остаётся у человека, оценки друг друга больше не видны.
+    expect(await marks(guest, work)).toEqual({});
+    expect((await call(guest, "get_work", { p_work_id: work })).display_title).toBe("Дюна");
+    code = (await share(anna, duneOfAnna)).invite_code;
+
+    await join(guest);
+    await call(guest, "leave_title", { p_title: title, p_user: guest.id });
+    expect((await share(anna, duneOfAnna)).members).toHaveLength(2);
+  });
+
+  it("не больше восьми, а удалённая карточка — это выход", async () => {
+    const [first, ...rest] = await Promise.all(Array.from({ length: MAX_MEMBERS + 1 }, (_, i) => person(`crowd${i}`)));
+    const work = await save(first!, film(9, "Толпа"));
+    const id = await call(first!, "share_title", { p_work_id: work, p_name: "0", p_color: COLORS[0] });
+    const link = (await share(first!, work)).invite_code;
+    const enter = (user: TestUser, i: number) =>
+      call(user, "join_title", { p_code: link, p_name: String(i), p_color: COLORS[i] });
+    const results = await Promise.allSettled(rest.map((user, i) => enter(user, i + 1)));
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(MAX_MEMBERS - 1);
+    expect(String((results.find((r) => r.status === "rejected") as PromiseRejectedResult).reason)).toContain(
+      "title_full",
     );
-  });
-  it("не больше восьми человек; главным становится следующий, пустая компания исчезает", async () => {
-    const crowd = await Promise.all(Array.from({ length: MAX_MEMBERS }, (_, i) => person(`crowd${i}`)));
-    const [first, second] = crowd as [TestUser, TestUser];
-    const id = await call(first, "create_company", { p_title: "Толпа", p_name: "0", p_color: COLORS[0] });
-    const link = (await call(first, "list_companies"))[0].invite_code;
-    const join = (user: TestUser, i: number) =>
-      call(user, "join_company", { p_code: link, p_name: String(i), p_color: COLORS[i] });
-    await join(second, 1);
-    await Promise.all(crowd.slice(2).map((user, i) => join(user, i + 2)));
-    await expect(join(stranger, 9)).rejects.toThrow("company_full");
-    // Удаление аккаунта — тоже выход.
-    await call(first, "delete_own_account");
-    expect((await call(second, "list_companies"))[0].is_head).toBe(true);
-    for (const user of crowd.slice(1)) await call(user, "remove_member", { p_company: id, p_user: user.id });
-    const left = await adminClient(stack).from("companies").select("id").eq("id", id).throwOnError();
-    expect(left.data).toEqual([]);
-  });
+
+    await first!.client.from("works").delete().eq("id", work).throwOnError();
+    const second = rest[results.findIndex((r) => r.status === "fulfilled")]!;
+    const [{ work_id: own }] = (await call(second, "search_library", { p_shared: true })).items;
+    expect((await share(second, own)).members).toHaveLength(MAX_MEMBERS - 1);
+
+    // Все уходят одновременно, и пустая запись не остаётся.
+    await Promise.all([first!, ...rest].map((user) => removeUser(stack, user)));
+    for (const user of [first!, ...rest]) users.splice(users.indexOf(user), 1);
+    const { data } = await adminClient(stack).from("shared_titles").select("id").eq("id", id);
+    expect(data).toEqual([]);
+  }, 30_000);
 });

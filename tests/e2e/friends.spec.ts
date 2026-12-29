@@ -1,5 +1,5 @@
 import { createUser, localStack, removeUser, type TestUser } from "../helpers.ts";
-import { card, expect, seed, setRating, signIn, test } from "./fixtures.ts";
+import { card, expect, items, seed, signIn, test } from "./fixtures.ts";
 
 const dune = {
   display_title: "Дюна",
@@ -19,25 +19,21 @@ async function withFriend(works: Record<string, unknown>[], run: (friend: TestUs
   }
 }
 
-test("компания, приглашение, цвета и сравнение оценок", async ({ anonymous: page, user, browser }) => {
+test("на произведение зовут по ссылке, а знакомого — кнопкой", async ({ anonymous: page, user, browser }) => {
   test.setTimeout(60_000);
   await seed(user, [
     { ...dune, personal_rating: 9, status: "completed" },
+    { display_title: "Чернобыль", media_type: "series", release_year: 2019, personal_rating: 10 },
     { display_title: "Дневник", media_type: "book", personal_rating: 5 },
   ]);
-  const friendWorks = [
-    { ...dune, personal_rating: 6, status: "completed" },
-    { display_title: "Чернобыль", media_type: "series", release_year: 2019, personal_rating: 10, status: "completed" },
-  ];
-  await withFriend(friendWorks, async (friend) => {
+  await withFriend([{ ...dune, personal_rating: 6, status: "completed" }], async (friend) => {
     await page.goto("/library");
-    await page.getByRole("link", { name: "Общая" }).click();
-    await page.getByRole("button", { name: "Создать компанию" }).click();
-    await page.getByLabel("Название компании").fill("Киноночи");
+    await expect(page.getByRole("button", { name: "С друзьями" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Действия: Дюна" }).click();
+    await page.getByRole("menuitem", { name: "Позвать друзей" }).click();
     await page.getByLabel("Ваше имя для друзей").fill("Лера");
-    await page.getByRole("button", { name: "Роза" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Создать компанию" }).click();
-    await page.getByRole("button", { name: "Позвать друзей" }).click();
+    await page.getByRole("button", { name: "Мак", exact: true }).click();
+    await page.getByRole("button", { name: "Дальше" }).click();
     const link = await page.getByLabel("Ссылка-приглашение").inputValue();
     expect(link).toContain("/join/");
 
@@ -45,79 +41,72 @@ test("компания, приглашение, цвета и сравнение
     const guest = await context.newPage();
     await signIn(guest, friend);
     await guest.goto(new URL(link).pathname);
-    await expect(guest.getByText("Киноночи")).toBeVisible();
+    await expect(guest.getByRole("list", { name: "Кто уже здесь" })).toHaveText("Лера");
     // Занятый цвет не выбирается.
-    const rose = guest.getByRole("button", { name: "Роза, занят: Лера" });
-    await rose.click({ force: true });
-    await expect(rose).toHaveAttribute("aria-pressed", "false");
+    const poppy = guest.getByRole("button", { name: "Мак, занят: Лера" });
+    await poppy.click({ force: true });
+    await expect(poppy).toHaveAttribute("aria-pressed", "false");
     await guest.getByLabel("Ваше имя для друзей").fill("Аня");
     await guest.getByRole("button", { name: "Море" }).click();
-    await guest.getByRole("button", { name: "Вступить" }).click();
-    await expect(guest.getByRole("row", { name: /Дюна/ })).toBeVisible();
+    await guest.getByRole("button", { name: "Принять" }).click();
+    // Своя карточка, которая уже была, а не вторая такая же.
+    const opinions = guest.getByRole("list", { name: "Сравнение оценок" }).getByRole("listitem");
+    await expect(opinions).toHaveText(["Лера9", "TMDB7,8", "Вы6"]);
+
+    // В своей обычной библиотеке: у Дюны оценка друга, у остального ничего.
+    await page.goto("/library");
+    await expect(card(page, "Дюна").getByRole("list", { name: "Друзья" })).toContainText("Аня: 6");
+    await expect(page.getByRole("list", { name: "Друзья" })).toHaveCount(1);
+
+    // Второй раз ссылка не нужна.
+    await page.getByRole("button", { name: "Действия: Чернобыль" }).click();
+    await page.getByRole("menuitem", { name: "Позвать друзей" }).click();
+    await page.getByRole("button", { name: "Позвать: Аня" }).click();
+    await expect(page.getByText("ещё не ответили")).toBeVisible();
+    await guest.goto("/");
+    await guest.getByRole("button", { name: "Принять: Чернобыль" }).click();
+    await expect(guest.getByRole("region", { name: "Приглашения" })).toHaveCount(0);
+    await expect(card(guest, "Чернобыль", "Недавно добавленное").getByRole("list", { name: "Друзья" })).toContainText(
+      "Лера: 10",
+    );
     await context.close();
 
-    await page.goto("/library/shared");
-    const row = page.getByRole("row", { name: /Дюна/ });
-    await expect(row).toContainText("разошлись на 3");
-    await expect(row.getByRole("cell")).toHaveText(["9", "6", "7,5", "7,8"]);
-
-    // Чего ещё не видели — в планы одной кнопкой.
-    await page.getByRole("button", { name: "Новое для меня" }).click();
-    await expect(page.getByRole("row", { name: /Дюна/ })).toHaveCount(0);
-    await page.getByRole("button", { name: "Добавить себе: Чернобыль" }).click();
-    // Запланированное остаётся новым, пока не посмотрено.
-    const series = page.getByRole("row", { name: /Чернобыль/ });
-    await expect(series.getByRole("link", { name: /Чернобыль/ })).toBeVisible();
-    await setRating(page, series.getByRole("button", { name: /Моя оценка/ }), "8");
-    await expect(page.getByText("Вы видели всё, что видели друзья")).toBeVisible();
-    await page.getByRole("button", { name: "Показать всё" }).click();
-    await expect(series.getByRole("cell").nth(2)).toHaveText("9");
-
-    // В своей библиотеке и на карточке.
     await page.goto("/library");
-    await expect(card(page, "Дюна").getByRole("list", { name: "Оценки друзей" })).toHaveText("Аня: 6");
+    await expect(card(page, "Чернобыль").getByRole("list", { name: "Друзья" })).toContainText("Аня: запланировано");
+    await page.getByRole("button", { name: "С друзьями" }).click();
+    await expect(items(page)).toHaveCount(2);
+    await expect(page).toHaveURL(/friends=1/);
+
+    // Выход закрывает оценки с обеих сторон.
     await card(page, "Дюна").getByRole("link", { name: "Дюна" }).first().click();
-    await expect(page.getByRole("list", { name: "Сравнение оценок" }).getByRole("listitem")).toHaveText([
-      "Вы9",
-      "TMDB7,8",
-      "Аня6",
-    ]);
-
-    // Скрытое пропадает у друга.
-    await page.getByRole("button", { name: "Действия с карточкой" }).click();
-    await page.getByRole("menuitem", { name: "Скрыть от друзей" }).click();
-    await expect(page.getByText("Скрыто от друзей").first()).toBeVisible();
-    const { data: companies } = await friend.client.rpc("list_companies");
-    const { data: table } = await friend.client.rpc("company_table", { p_company: companies[0].id });
-    const hers = table.items.find((i: { display_title: string }) => i.display_title === "Дюна");
-    expect(hers.marks.map((m: { user_id: string }) => m.user_id)).toEqual([friend.id]);
-
-    // Выход закрывает доступ с обеих сторон.
-    await page.goto("/library/shared");
-    await page.getByRole("button", { name: "Люди", exact: true }).click();
-    await page.getByRole("button", { name: "Выйти из компании" }).click();
-    await page.getByRole("button", { name: "Выйти", exact: true }).click();
-    await expect(page.getByText("Соберите компанию")).toBeVisible();
+    await page.getByRole("button", { name: "Позвать друзей" }).click();
+    await page.getByRole("button", { name: "Перестать делиться" }).click();
+    await page.getByRole("button", { name: "Перестать", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Получить ссылку" })).toBeVisible();
+    const { data: hers } = await friend.client.from("user_library").select("work_id");
+    const { data: marks } = await friend.client.rpc("friend_marks", { p_work_ids: hers!.map((w) => w.work_id) });
+    expect(Object.keys(marks)).toHaveLength(1);
   });
 });
 
-test("приглашённый без аккаунта регистрируется и попадает к приглашению", async ({ anonymous: page }) => {
+test("приглашённый без аккаунта регистрируется и получает произведение", async ({ anonymous: page }) => {
   const host = await createUser(localStack(), "e2e");
   let created: string | undefined;
   try {
-    await host.client.rpc("create_company", { p_title: "Киноночи", p_name: "Лера", p_color: "rose" });
-    const { data } = await host.client.rpc("list_companies");
-    await page.goto(`/join/${data[0].invite_code}`);
+    const [work] = await seed(host, [{ ...dune, personal_rating: 9 }]);
+    await host.client.rpc("share_title", { p_work_id: work, p_name: "Лера", p_color: "poppy" });
+    const share = async () => (await host.client.rpc("title_shares", { p_work_id: work })).data[0];
+    await page.goto(`/join/${(await share()).invite_code}`);
     await expect(page.getByText("Друзья зовут вас")).toBeVisible();
     await page.getByLabel(/Имя/).fill("Аня");
     await page.getByLabel("Почта").fill(`e2e-${crypto.randomUUID()}@example.test`);
     await page.getByLabel("Пароль").fill("correct-horse-battery");
     await page.getByRole("button", { name: "Создать аккаунт" }).click();
     await expect(page.getByLabel("Ваше имя для друзей")).toHaveValue("Аня");
-    await page.getByRole("button", { name: "Вступить" }).click();
-    await expect(page.getByText("Таблица пока пустая")).toBeVisible();
-    const { data: after } = await host.client.rpc("list_companies");
-    created = after[0].members.find((m: { is_me: boolean }) => !m.is_me)?.user_id;
+    await page.getByRole("button", { name: "Принять" }).click();
+    await expect(page.getByRole("heading", { name: "Дюна" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Друзья на этом произведении" })).toHaveText("Лера");
+    created = (await share()).members.find((m: { is_me: boolean }) => !m.is_me)?.user_id;
     expect(created).toBeTruthy();
   } finally {
     if (created) await removeUser(localStack(), { ...host, id: created });

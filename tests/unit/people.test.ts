@@ -3,12 +3,12 @@ import { compareOpinions } from "@/domain/compare";
 import { nextQuery } from "@/domain/navigation";
 import { COLORS, freeColor, takenColors, type FriendMark } from "@/domain/people";
 import type { WorkRating } from "@/domain/schemas";
-import { parseTable, serializeTable, toTableArgs } from "@/domain/table-filters";
 
 const friend = (name: string, rating: number | null): FriendMark => ({
   user_id: name,
   name,
   color: "sea",
+  is_me: false,
   status: "completed",
   rating,
 });
@@ -52,7 +52,7 @@ describe("сравнение оценок", () => {
   });
 });
 
-describe("цвета в компании", () => {
+describe("цвета друзей", () => {
   const member = (color: (typeof COLORS)[number], is_me = false) => ({ user_id: color, name: color, color, is_me });
   it("свой цвет не считается занятым", () => {
     const taken = takenColors([member("rose", true), member("sea")]);
@@ -62,29 +62,6 @@ describe("цвета в компании", () => {
     const taken = new Map<(typeof COLORS)[number], string>();
     while (taken.size < COLORS.length) taken.set(freeColor(taken), "Аня");
     expect([...taken.keys()].slice(0, 3)).toEqual(["poppy", "pine", "violet"]);
-  });
-});
-
-describe("общая таблица в адресе", () => {
-  const parse = (query: string) => parseTable(new URLSearchParams(query));
-  it("переживает запись и чтение", () => {
-    const filters = parse("q=дюна&type=movie%2Cbook&show=common&sort=spread&page=2");
-    expect(filters).toEqual({
-      query: "дюна",
-      types: ["movie", "book"],
-      show: "common",
-      sort: { by: "spread", dir: "desc" },
-      page: 2,
-    });
-    const params = serializeTable(filters, "c1");
-    expect(params.get("company")).toBe("c1");
-    expect(parseTable(params)).toEqual(filters);
-    expect(toTableArgs(filters)).toMatchObject({ p_show: "common", p_offset: 50, p_types: ["movie", "book"] });
-  });
-  it("отбрасывает мусор, а пустые фильтры не пишет", () => {
-    const filters = parse("type=nope&show=all%27&sort=drop&dir=up&page=-1");
-    expect(filters).toEqual({ query: "", types: [], show: "all", sort: { by: "recent", dir: "desc" }, page: 1 });
-    expect(serializeTable(filters, null).toString()).toBe("");
   });
 });
 

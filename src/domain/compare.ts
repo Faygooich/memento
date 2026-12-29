@@ -15,7 +15,7 @@ const tenth = (value: number) => Math.round(value * 10) / 10;
 const mean = (values: number[]) => tenth(values.reduce((sum, v) => sum + v, 0) / values.length);
 
 /** Сводный балл критиков по шкале до 10 или null, если данных мало. */
-export function criticsOfTen(ratings: Parameters<typeof summarizeCritics>[0]): number | null {
+function criticsOfTen(ratings: Parameters<typeof summarizeCritics>[0]): number | null {
   const summary = summarizeCritics(ratings);
   return summary && summary.score / 10;
 }

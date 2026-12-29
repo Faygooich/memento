@@ -5,7 +5,7 @@ import paperLight from "@/assets/art/paper.webp";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { deleteAccount, deleteLibraryData, exportLibrary, updateProfile } from "@/api/library";
 import { queries, useLibraryMutation } from "@/api/queries";
-import { setColor } from "@/api/company";
+import { setColor } from "@/api/friends";
 import { ColorPicker } from "@/components/People";
 import { takenColors, type Color } from "@/domain/people";
 import { Button } from "@/components/ui/Button";
@@ -91,7 +91,7 @@ function ProfileForm({ initial, userId }: { initial: string; userId: string }) {
 function MyColor({ color }: { color: Color | null }) {
   const toast = useToast();
   const client = useQueryClient();
-  const companies = useQuery(queries.companies);
+  const friends = useQuery(queries.friends);
   const save = useLibraryMutation(async (next: Color) => {
     await setColor(next);
     await client.invalidateQueries({ queryKey: queries.profile.queryKey });
@@ -100,11 +100,11 @@ function MyColor({ color }: { color: Color | null }) {
     <div className="mt-6">
       <h3 className="text-sm font-medium">Мой цвет</h3>
       <p className="mb-3 text-sm text-ink-2">
-        На бумаге этого цвета ваши оценки видят друзья. В одной компании цвета не повторяются.
+        На бумаге этого цвета ваши оценки видят друзья. На одном произведении цвета не повторяются.
       </p>
       <ColorPicker
         value={save.isPending ? save.variables : color}
-        taken={takenColors(companies.data?.flatMap((c) => c.members) ?? [])}
+        taken={takenColors(friends.data ?? [])}
         disabled={save.isPending}
         onChange={(next) => save.mutate(next, { onError: toast.error })}
       />

@@ -1,4 +1,4 @@
-import { EllipsisVertical, FolderMinus, FolderPlus, Trash2 } from "@/components/icons";
+import { EllipsisVertical, FolderMinus, FolderPlus, Plus, Trash2 } from "@/components/icons";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { addToCollection, deleteWork, removeFromCollection, updatePersonal } from "@/api/library";
@@ -6,6 +6,7 @@ import { queries, useLibraryMutation } from "@/api/queries";
 import type { LibraryItem } from "@/domain/schemas";
 import { cn } from "@/lib/cn";
 import { CollectionPicker } from "./CollectionPicker";
+import { ShareDialog } from "./ShareDialog";
 import { ConfirmDialog, Dialog } from "./ui/Dialog";
 import { ErrorState, Loading } from "./ui/States";
 import { MenuContent, MenuItem, MenuRoot, MenuSeparator, MenuTrigger } from "./ui/Menu";
@@ -106,7 +107,7 @@ interface MenuProps {
 }
 
 export function WorkMenu({ item, className, onRemoveFromCollection }: MenuProps) {
-  const [dialog, setDialog] = useState<"collections" | "delete" | null>(null);
+  const [dialog, setDialog] = useState<"share" | "collections" | "delete" | null>(null);
   const work = { id: item.work_id, title: item.display_title };
   const close = (open: boolean) => !open && setDialog(null);
   return (
@@ -119,6 +120,9 @@ export function WorkMenu({ item, className, onRemoveFromCollection }: MenuProps)
           <EllipsisVertical className="size-4.5" aria-hidden />
         </MenuTrigger>
         <MenuContent>
+          <MenuItem onSelect={() => setDialog("share")}>
+            <Plus aria-hidden /> Позвать друзей
+          </MenuItem>
           <MenuItem onSelect={() => setDialog("collections")}>
             <FolderPlus aria-hidden /> Добавить в коллекции
           </MenuItem>
@@ -133,6 +137,7 @@ export function WorkMenu({ item, className, onRemoveFromCollection }: MenuProps)
           </MenuItem>
         </MenuContent>
       </MenuRoot>
+      <ShareDialog work={work} open={dialog === "share"} onOpenChange={close} />
       <CollectionsDialog work={work} open={dialog === "collections"} onOpenChange={close} />
       <DeleteWorkDialog work={work} open={dialog === "delete"} onOpenChange={close} />
     </>

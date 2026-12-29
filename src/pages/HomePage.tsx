@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { queries } from "@/api/queries";
 import { CollectionCard, collectionGrid } from "@/components/CollectionCard";
 import { Cover } from "@/components/Cover";
+import { Invites } from "@/components/Invites";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Field";
 import { EmptyState, ErrorState, Section } from "@/components/ui/States";
@@ -28,6 +29,7 @@ export function HomePage() {
   return (
     <>
       <Hero hasLibrary={(added.data?.total ?? 0) > 0} />
+      <Invites />
       {added.isPending ? (
         <Section title="Недавно добавленное">
           <WorkItemsSkeleton view="grid" count={6} />

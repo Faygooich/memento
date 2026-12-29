@@ -37,7 +37,6 @@ import { MEDIA } from "@/domain/media";
 import { describeRules } from "@/domain/rules";
 import type { Collection, LibraryItem } from "@/domain/schemas";
 import { useDebounced, usePreference } from "@/lib/hooks";
-import { SORT_LABELS } from "@/domain/filters";
 import { SortSelect, ViewToggle } from "./LibraryPage";
 
 export function CollectionsPage() {
@@ -183,7 +182,6 @@ function CollectionView({ collection: c }: { collection: Collection }) {
           <div className="mb-6 flex flex-wrap justify-between gap-3">
             <SortSelect
               sort={c.sort_config}
-              labels={SORT_LABELS}
               onChange={(sort_config) => update.mutate({ sort_config }, { onError: toast.error })}
               allowed={
                 manual

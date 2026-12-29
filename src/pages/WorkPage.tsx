@@ -1,8 +1,9 @@
 import {
+  Lock,
+  Plus,
   EllipsisVertical,
   ExternalLink,
   FolderPlus,
-  Lock,
   Pencil,
   RefreshCw,
   Replace,
@@ -12,12 +13,14 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { queries, useKnownItem, useLibraryMutation } from "@/api/queries";
-import { applyMetadata, setPrivate, updatePersonal, updateWork } from "@/api/library";
+import { applyMetadata, updatePersonal, updateWork } from "@/api/library";
 import { getMetadata } from "@/api/catalog";
 import { Cover } from "@/components/Cover";
 import { RatingPicker } from "@/components/RatingPicker";
+import { PersonTag } from "@/components/People";
 import { RatingsSection } from "@/components/RatingsSection";
 import { SoundtracksSection } from "@/components/SoundtracksSection";
+import { ShareDialog } from "@/components/ShareDialog";
 import { StatusPicker } from "@/components/StatusPicker";
 import { SearchForm, SearchResults, type SearchParams } from "@/components/CandidateSearch";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -26,6 +29,7 @@ import { Textarea } from "@/components/ui/Field";
 import { MenuContent, MenuItem, MenuRoot, MenuSeparator, MenuTrigger } from "@/components/ui/Menu";
 import { EmptyState, ErrorState, Loading, PageHeader, Section } from "@/components/ui/States";
 import { useToast } from "@/components/ui/Toast";
+import { useFriendMarks } from "@/lib/friends";
 import { CollectionsDialog, DeleteWorkDialog, usePersonalFields } from "@/components/WorkActions";
 import { WorkFormFields } from "@/components/WorkFormFields";
 import { MEDIA, PROVIDERS, ROLE_CODES, ROLES } from "@/domain/media";
@@ -57,7 +61,7 @@ export function WorkPage() {
   // элементом: если React заменит её посреди перелёта, браузер оборвёт весь переход.
   return (
     <article key={id} className="grid gap-x-10 gap-y-6 md:grid-cols-[15rem_1fr] lg:grid-cols-[17rem_1fr]">
-      <div className="flex flex-col gap-3 max-md:grid max-md:grid-cols-[8rem_1fr] max-md:gap-4">
+      <div className="flex flex-col gap-3 max-md:grid max-md:grid-cols-[min(8rem,32vw)_1fr] max-md:gap-4">
         <Cover
           title={shown.display_title}
           mediaType={shown.media_type}
@@ -94,9 +98,11 @@ function facts(work: Work): string[] {
   ].filter(Boolean);
 }
 
-/** Личное: статус, оценка, коллекции. */
+/** Личное: статус, оценка, коллекции и кто из друзей здесь же. */
 function WorkControls({ work }: { work: Work }) {
   const [choosing, setChoosing] = useState(false);
+  const [inviting, setInviting] = useState(false);
+  const friends = useFriendMarks([work.id])[work.id] ?? [];
   const personal = usePersonalFields(work.id, work);
   return (
     <div className="flex min-w-0 flex-col gap-2.5 md:mt-1">
@@ -127,7 +133,20 @@ function WorkControls({ work }: { work: Work }) {
           ))}
         </ul>
       )}
+      <Button onClick={() => setInviting(true)} className="justify-start">
+        <Plus aria-hidden /> Позвать друзей
+      </Button>
+      {friends.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5" aria-label="Друзья на этом произведении">
+          {friends.map((friend) => (
+            <li key={friend.user_id} className="max-w-full">
+              <PersonTag person={friend} />
+            </li>
+          ))}
+        </ul>
+      )}
       <CollectionsDialog work={{ id: work.id, title: work.display_title }} open={choosing} onOpenChange={setChoosing} />
+      <ShareDialog work={{ id: work.id, title: work.display_title }} open={inviting} onOpenChange={setInviting} />
     </div>
   );
 }
@@ -138,8 +157,6 @@ function WorkDetails({ work }: { work: Work }) {
   const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
   const close = (open: boolean) => !open && setDialog(null);
   const source = work.external_ids[0];
-  const hide = useLibraryMutation((isPrivate: boolean) => setPrivate(work.id, isPrivate));
-  const companies = useQuery(queries.companies);
   const refresh = useLibraryMutation(async () =>
     applyMetadata(work.id, await getMetadata(source!.provider, source!.external_id)),
   );
@@ -179,19 +196,6 @@ function WorkDetails({ work }: { work: Work }) {
             <MenuItem onSelect={() => navigate(`/work/${work.id}/match`)}>
               <Replace aria-hidden /> {source ? "Выбрать другое совпадение" : "Привязать к каталогу"}
             </MenuItem>
-            {(work.is_private || (companies.data?.length ?? 0) > 0) && (
-              <MenuItem
-                disabled={hide.isPending}
-                onSelect={() =>
-                  hide.mutate(!work.is_private, {
-                    onSuccess: () => toast.success(work.is_private ? "Друзья снова видят" : "Скрыто от друзей"),
-                    onError: toast.error,
-                  })
-                }
-              >
-                <Lock aria-hidden /> {work.is_private ? "Показать друзьям" : "Скрыть от друзей"}
-              </MenuItem>
-            )}
             <MenuSeparator />
             <MenuItem danger onSelect={() => setDialog("delete")}>
               <Trash2 aria-hidden /> Удалить из библиотеки
@@ -201,11 +205,6 @@ function WorkDetails({ work }: { work: Work }) {
       </header>
 
       <p className="mt-3">{facts(work).join(" · ")}</p>
-      {work.is_private && (
-        <p className="mt-2 flex items-center gap-2 text-ink-2">
-          <Lock className="size-4" aria-hidden /> Скрыто от друзей
-        </p>
-      )}
       {work.genres.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Жанры">
           {work.genres.map((genre) => (

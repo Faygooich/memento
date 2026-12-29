@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Identity } from "@/api/company";
+import type { Identity } from "@/api/friends";
 import { queries, useLibraryMutation } from "@/api/queries";
 import { freeColor, type Color } from "@/domain/people";
 import { ColorPicker } from "./People";
@@ -13,13 +13,10 @@ interface Props {
   taken: Map<Color, string>;
   submitLabel: string;
   submit: (identity: Identity) => Promise<string>;
-  onDone: (companyId: string) => void;
-  /** Поля перед именем. valid — можно ли отправлять. */
-  children?: ReactNode;
-  valid?: boolean;
+  onDone?: (id: string) => void;
 }
 
-/** Как человека увидят друзья: имя и цвет. Нужны, чтобы создать компанию или вступить в неё. */
+/** Как человека увидят друзья: имя и цвет. Нужны, чтобы позвать кого-то или принять приглашение. */
 export function IdentityForm(props: Props) {
   const profile = useQuery(queries.profile);
   if (profile.isPending) return <Loading className="py-3" />;
@@ -31,15 +28,13 @@ function Form({
   submitLabel,
   submit,
   onDone,
-  children,
-  valid = true,
   initial,
 }: Props & { initial: { name: string; color: Color | null } }) {
   const toast = useToast();
   const client = useQueryClient();
   const [name, setName] = useState(initial.name);
   const [chosen, setChosen] = useState(initial.color);
-  // Свой цвет мог оказаться занят в этой компании, а пока форма открыта — и выбранный.
+  // Свой цвет мог оказаться занят на этом произведении, а пока форма открыта — и выбранный.
   const color = chosen && !taken.has(chosen) ? chosen : freeColor(taken);
   const save = useLibraryMutation(async (identity: Identity) => {
     const id = await submit(identity);
@@ -64,7 +59,6 @@ function Form({
         );
       }}
     >
-      {children}
       <Field label="Ваше имя для друзей" className="w-full max-w-md">
         {(p) => (
           <Input {...p} value={name} maxLength={80} autoComplete="nickname" onChange={(e) => setName(e.target.value)} />
@@ -77,7 +71,7 @@ function Form({
         </p>
         <ColorPicker value={color} onChange={setChosen} taken={taken} />
       </div>
-      <Button type="submit" variant="primary" busy={save.isPending} disabled={!valid || !name.trim()}>
+      <Button type="submit" variant="primary" busy={save.isPending} disabled={!name.trim()}>
         {submitLabel}
       </Button>
     </form>

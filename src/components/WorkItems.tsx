@@ -78,7 +78,7 @@ function WorkRow({ item, friends, onRemoveFromCollection }: ItemProps) {
   const href = `/work/${item.work_id}`;
   const morph = useViewTransitionState(href);
   return (
-    <li className="flex items-center gap-3 border-b border-line py-2 last:border-0">
+    <li className="flex items-center gap-x-3 gap-y-1.5 border-b border-line py-2 last:border-0 max-sm:flex-wrap">
       <Link to={href} viewTransition className="flex min-w-0 flex-1 items-center gap-3 rounded-cover">
         <span className="w-10 shrink-0">
           <Cover
@@ -100,7 +100,7 @@ function WorkRow({ item, friends, onRemoveFromCollection }: ItemProps) {
           <StickyNote className="size-4 shrink-0 text-ink-2 max-sm:hidden" aria-label="Есть заметка" />
         )}
       </Link>
-      <FriendMarks marks={friends} className="shrink-0 max-sm:hidden" />
+      <FriendMarks marks={friends} className="shrink-0 max-sm:order-1 max-sm:basis-full max-sm:pl-13" />
       <div className="flex shrink-0 items-center">
         <StatusPicker
           compact

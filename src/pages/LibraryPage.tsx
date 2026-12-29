@@ -7,7 +7,7 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { DropArrow, Field, Input, Select, trigger } from "@/components/ui/Field";
 import { PopoverContent, PopoverRoot, PopoverTrigger } from "@/components/ui/Menu";
 import { EmptyState, ErrorState, PageHeader } from "@/components/ui/States";
-import { LibraryTabs } from "@/components/LibraryTabs";
+import { Invites } from "@/components/Invites";
 import { WorkItems, WorkItemsSkeleton, type View } from "@/components/WorkItems";
 import { STATUS, STATUSES } from "@/domain/media";
 import { CategoryGrid, categoryPanel } from "@/components/CategoryPicker";
@@ -23,6 +23,7 @@ import {
   type LibraryFilters,
 } from "@/domain/filters";
 import { RATING_VALUES } from "@/domain/rating";
+import type { SortConfig } from "@/domain/schemas";
 import { cn } from "@/lib/cn";
 import { usePreference } from "@/lib/hooks";
 
@@ -62,15 +63,9 @@ export function LibraryPage() {
             </span>
           )
         }
-        actions={
-          <>
-            <div className="mr-2">
-              <LibraryTabs />
-            </div>
-            <ViewToggle view={view} onChange={setView} />
-          </>
-        }
+        actions={<ViewToggle view={view} onChange={setView} />}
       />
+      <Invites />
       <FilterBar filters={filters} update={update} active={active} />
       {library.isPending ? (
         <WorkItemsSkeleton view={view} />
@@ -127,17 +122,7 @@ export function ViewToggle({ view, onChange }: { view: View; onChange: (view: Vi
   );
 }
 
-export function SearchInput({
-  value,
-  onChange,
-  label = "Поиск по библиотеке",
-  placeholder = "Найти в библиотеке",
-}: {
-  value: string;
-  onChange: (query: string) => void;
-  label?: string;
-  placeholder?: string;
-}) {
+function SearchInput({ value, onChange }: { value: string; onChange: (query: string) => void }) {
   const [draft, setDraft] = useState(value);
   // Внешнее изменение (сброс, «Назад») важнее черновика; собственное эхо черновик не трогает.
   const [synced, setSynced] = useState(value);
@@ -158,8 +143,8 @@ export function SearchInput({
       />
       <Input
         type="search"
-        aria-label={label}
-        placeholder={placeholder}
+        aria-label="Поиск по библиотеке"
+        placeholder="Найти в библиотеке"
         maxLength={200}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
@@ -177,7 +162,7 @@ interface FilterButtonProps {
   children: ReactNode;
 }
 
-export function FilterButton({ label, count, className = "w-72", children }: FilterButtonProps) {
+function FilterButton({ label, count, className = "w-72", children }: FilterButtonProps) {
   return (
     <PopoverRoot>
       <PopoverTrigger
@@ -288,20 +273,16 @@ function RatingRange({ filters, update }: { filters: LibraryFilters; update: Upd
   );
 }
 
-type SortLabels<By extends string> = Record<By, { label: string; asc: string; desc: string; first: "asc" | "desc" }>;
-
-export function SortSelect<By extends string>({
+export function SortSelect({
   sort,
   onChange,
-  labels,
   allowed,
 }: {
-  sort: { by: By; dir: "asc" | "desc" };
-  onChange: (sort: { by: By; dir: "asc" | "desc" }) => void;
-  labels: SortLabels<By>;
-  allowed: readonly By[];
+  sort: SortConfig;
+  onChange: (sort: SortConfig) => void;
+  allowed: SortConfig["by"][];
 }) {
-  const info = labels[sort.by];
+  const info = SORT_LABELS[sort.by];
   const next = sort.dir === "asc" ? "desc" : "asc";
   return (
     <div className="flex gap-1.5">
@@ -310,13 +291,13 @@ export function SortSelect<By extends string>({
         value={sort.by}
         className="w-52"
         onChange={(e) => {
-          const by = e.target.value as By;
-          onChange({ by, dir: labels[by].first });
+          const by = e.target.value as SortConfig["by"];
+          onChange({ by, dir: SORT_LABELS[by].first });
         }}
       >
         {allowed.map((by) => (
           <option key={by} value={by}>
-            {labels[by].label}
+            {SORT_LABELS[by].label}
           </option>
         ))}
       </Select>
@@ -337,6 +318,7 @@ export function SortSelect<By extends string>({
 
 function FilterBar({ filters, update, active }: { filters: LibraryFilters; update: Update; active: number }) {
   const facets = useQuery(queries.facets);
+  const friends = useQuery(queries.friends);
   // Выбранный жанр остаётся в списке, даже если таких произведений больше нет.
   const known = facets.data?.genres ?? [];
   const genres = [
@@ -352,7 +334,6 @@ function FilterBar({ filters, update, active }: { filters: LibraryFilters; updat
         <SortSelect
           sort={filters.sort}
           onChange={(sort) => update({ sort })}
-          labels={SORT_LABELS}
           allowed={["added_at", "updated_at", "title", "year", "rating"]}
         />
       </div>
@@ -393,6 +374,16 @@ function FilterBar({ filters, update, active }: { filters: LibraryFilters; updat
         >
           <RatingRange filters={filters} update={update} />
         </FilterButton>
+        {(filters.shared || (friends.data?.length ?? 0) > 0) && (
+          <button
+            type="button"
+            aria-pressed={filters.shared}
+            onClick={() => update({ shared: !filters.shared })}
+            className={cn(trigger, "font-medium", filters.shared && "text-accent [--slip:var(--tag-on)]")}
+          >
+            С друзьями
+          </button>
+        )}
         {active > 0 && (
           <Button variant="ghost" onClick={() => update(clearFilters(filters))}>
             <X aria-hidden /> Сбросить
@@ -403,15 +394,7 @@ function FilterBar({ filters, update, active }: { filters: LibraryFilters; updat
   );
 }
 
-export function Pagination({
-  page,
-  pages,
-  onChange,
-}: {
-  page: number;
-  pages: number;
-  onChange: (page: number) => void;
-}) {
+function Pagination({ page, pages, onChange }: { page: number; pages: number; onChange: (page: number) => void }) {
   return (
     <nav aria-label="Страницы" className="mt-10 flex items-center justify-center gap-4">
       <Button disabled={page <= 1} onClick={() => onChange(page - 1)}>

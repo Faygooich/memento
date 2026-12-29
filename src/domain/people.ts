@@ -52,96 +52,51 @@ export const COLOR_LABELS: Record<Color, string> = {
   coffee: "Кофе",
 };
 
-/** Столько же проверяет join_company. */
+/** Столько же проверяют enter_title и invite_friend. */
 export const MAX_MEMBERS = 8;
 
-const color = z.enum(COLORS).nullable();
-const status = z.enum(STATUSES);
-
-const member = z.object({ user_id: z.string(), name: z.string(), color, is_me: z.boolean() });
-export type Member = z.infer<typeof member>;
-
-export const company = z.object({
-  id: z.string(),
+export const person = z.object({
+  user_id: z.string(),
   name: z.string(),
+  color: z.enum(COLORS).nullable(),
+  is_me: z.boolean(),
+});
+export type Person = z.infer<typeof person>;
+
+/** Моё произведение, открытое друзьям: ссылка, кто уже здесь и кого позвали. */
+export const share = z.object({
+  id: z.string(),
   invite_code: z.string(),
   is_head: z.boolean(),
-  members: z.array(member),
+  members: z.array(person),
+  invited: z.array(person.extend({ by_me: z.boolean() })),
 });
-export type Company = z.infer<typeof company>;
+export type Share = z.infer<typeof share>;
 
-export const companyPreview = z.object({
-  id: z.string(),
-  name: z.string(),
-  is_member: z.boolean(),
-  members: z.array(member),
-});
-
-const friendMark = z.object({
-  user_id: z.string(),
-  name: z.string(),
-  color,
-  status,
-  rating: z.number().nullable(),
-});
-export type FriendMark = z.infer<typeof friendMark>;
-/** Произведение → оценки друзей. */
-export const friendMarks = z.record(z.string(), z.array(friendMark));
-
-const cell = z.object({
-  user_id: z.string(),
-  status,
-  rating: z.number().nullable(),
-  is_private: z.boolean(),
-});
-export type TableMark = z.infer<typeof cell>;
-
-const row = z.object({
-  key: z.string(),
-  /** Своя карточка, если is_mine, иначе карточка друга, с которой можно снять копию. */
-  work_id: z.string(),
-  is_mine: z.boolean(),
+const card = z.object({
   media_type: z.enum(MEDIA_TYPES),
   display_title: z.string(),
   cover_url: z.string().nullable(),
   release_year: z.number().nullable(),
-  average: z.number().nullable(),
-  spread: z.number().nullable(),
-  audience: z.number().nullable(),
-  critics: z.array(
-    z.object({
-      kind: z.literal("critics"),
-      score: z.number(),
-      scale_max: z.number(),
-      vote_count: z.number().nullable(),
-    }),
-  ),
-  marks: z.array(cell),
 });
-export type TableRow = z.infer<typeof row>;
-export const companyTable = z.object({ total: z.number(), items: z.array(row) });
+export const invite = card.extend({ title_id: z.string(), invite_code: z.string(), from: person });
+export type Invite = z.infer<typeof invite>;
+/** work_id — своя карточка, если приглашение уже принято. */
+export const invitePreview = card.extend({ work_id: z.string().nullable(), members: z.array(person) });
 
-export const companyPeople = z.record(
-  z.string(),
-  z.object({
-    rated: z.number(),
-    average: z.number().nullable(),
-    common: z.number(),
-    distance: z.number().nullable(),
-    sites_common: z.number(),
-    sites_lean: z.number().nullable(),
-  }),
-);
-export type PersonStats = z.infer<typeof companyPeople>[string];
+const friendMark = person.extend({ status: z.enum(STATUSES), rating: z.number().nullable() });
+export type FriendMark = z.infer<typeof friendMark>;
+/** Произведение → что у друзей. */
+export const friendMarks = z.record(z.string(), z.array(friendMark));
 
 export const nameOf = (person: { name: string; is_me?: boolean }) =>
   person.is_me ? "Вы" : person.name.trim() || "Без имени";
 
 /** Цвет → имя того, кем он занят. Когда заняты все, повтор разрешён, и список пуст. */
-export function takenColors(members: readonly Member[]): Map<Color, string> {
-  const taken = new Map(members.filter((m) => !m.is_me && m.color).map((m) => [m.color!, nameOf(m)]));
+export function takenColors(people: readonly Person[]): Map<Color, string> {
+  const taken = new Map(people.filter((p) => !p.is_me && p.color).map((p) => [p.color!, nameOf(p)]));
   return taken.size < COLORS.length ? taken : new Map();
 }
-/** Предложение по умолчанию. Шаг 7 по кругу из 20 обходит все цвета так, чтобы соседям по компании достались непохожие. */
+/** Предложение по умолчанию. Шаг 7 по кругу из 20 обходит все цвета так, чтобы друзьям достались непохожие. */
 export const freeColor = (taken: Map<Color, string>): Color =>
   COLORS.map((_, i) => COLORS[(i * 7) % COLORS.length]!).find((c) => !taken.has(c)) ?? COLORS[0];

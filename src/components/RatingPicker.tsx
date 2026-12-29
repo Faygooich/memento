@@ -1,5 +1,5 @@
 import { Star, StarFilled } from "@/components/icons";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { formatRating } from "@/domain/format";
 import { RATING_VALUES } from "@/domain/rating";
 import { cn } from "@/lib/cn";
@@ -14,15 +14,13 @@ interface Props {
   context: string;
   compact?: boolean;
   className?: string;
-  /** Чем показать поставленную оценку вместо звезды с числом. */
-  face?: (value: number) => ReactNode;
 }
 
 const COLUMNS = 5;
 const wholes = RATING_VALUES.filter(Number.isInteger);
 const halves = RATING_VALUES.filter((v) => !Number.isInteger(v));
 
-export function RatingPicker({ value, onChange, context, compact, className, face }: Props) {
+export function RatingPicker({ value, onChange, context, compact, className }: Props) {
   const [open, setOpen] = useState(false);
   // Растёт с каждой новой оценкой: сменившийся key заново проигрывает удар штампа.
   const [stamps, setStamps] = useState(0);
@@ -70,19 +68,10 @@ export function RatingPicker({ value, onChange, context, compact, className, fac
           className,
         )}
       >
-        <span
-          key={stamps}
-          className={cn("grid", face && "w-full justify-items-center", stamps > 0 && value !== null && "animate-stamp")}
-        >
-          {value === null ? (
-            <Star className="size-4 text-ink-2" />
-          ) : (
-            (face?.(value) ?? <StarFilled className="size-4 text-star" />)
-          )}
+        <span key={stamps} className={cn("grid", stamps > 0 && value !== null && "animate-stamp")}>
+          {value === null ? <Star className="size-4 text-ink-2" /> : <StarFilled className="size-4 text-star" />}
         </span>
-        {value !== null && !face && (
-          <span className={cn("font-semibold", !compact && "text-lg")}>{formatRating(value)}</span>
-        )}
+        {value !== null && <span className={cn("font-semibold", !compact && "text-lg")}>{formatRating(value)}</span>}
         {/* Пробел нужен, чтобы видимый текст читался как «9 из 10» и совпадал с подписью. */ " "}
         {!compact && <span className="mr-auto text-ink-2">{value === null ? "Поставить оценку" : "из 10"}</span>}
         {!compact && <DropArrow />}

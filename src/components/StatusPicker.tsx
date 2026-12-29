@@ -32,12 +32,16 @@ export function StatusPicker({ value, onChange, context, compact, className }: P
           "inline-flex items-center",
           compact
             ? "paste-on chip h-9 min-w-9 justify-center gap-1.5 rounded-control px-2 text-sm text-ink-2 transition-colors hover:text-ink"
-            : cn(trigger, "justify-between gap-3"),
+            : cn(trigger, "justify-between gap-3 max-[22rem]:gap-2 max-[22rem]:px-2.5"),
           className,
         )}
       >
         <span className="flex items-center gap-2">
-          <Icon key={stamps} className={cn("size-4 shrink-0", stamps > 0 && "animate-stamp")} aria-hidden />
+          <Icon
+            key={stamps}
+            className={cn("size-4 shrink-0", !compact && "max-[22rem]:hidden", stamps > 0 && "animate-stamp")}
+            aria-hidden
+          />
           {!compact && label}
         </span>
         {!compact && <DropArrow />}

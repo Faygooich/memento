@@ -24,10 +24,10 @@ export const PersonTag = ({
   </span>
 );
 
-/** Квадратный клочок цвета человека: в таблице на нём оценка, в тесной шапке — первая буква имени. */
-export const PersonScrap = ({
+/** Квадратный клочок цвета человека: на нём его оценка или статус. */
+const PersonScrap = ({
   color,
-  className = "size-8 text-sm",
+  className,
   children,
 }: {
   color: Color | null;
@@ -43,36 +43,34 @@ export const PersonScrap = ({
 );
 
 const MAX_ON_CARD = 5;
+const describeMark = ({ rating, status }: FriendMark) =>
+  rating !== null ? formatRating(rating) : STATUS[status].label.toLowerCase();
 
-/** Оценки друзей под карточкой произведения. Без оценок не занимает места. */
+/** Друзья на произведении: оценка на клочке своего цвета, а без оценки — значок статуса. */
 export function FriendMarks({ marks, className }: { marks: FriendMark[] | undefined; className?: string }) {
-  const rated = marks?.filter((m) => m.rating !== null) ?? [];
-  if (!rated.length) return null;
-  const shown = rated.length > MAX_ON_CARD ? rated.slice(0, MAX_ON_CARD - 1) : rated;
+  if (!marks?.length) return null;
+  const shown = marks.length > MAX_ON_CARD ? marks.slice(0, MAX_ON_CARD - 1) : marks;
   return (
-    <ul aria-label="Оценки друзей" className={cn("flex flex-wrap items-center gap-1.5", className)}>
-      {shown.map((mark) => (
-        <li key={mark.user_id} title={`${nameOf(mark)}: ${formatRating(mark.rating!)}`}>
-          <PersonScrap color={mark.color} className="size-6.5 text-xs">
-            <span>
-              <span className="sr-only">{nameOf(mark)}: </span>
-              {formatRating(mark.rating!)}
-            </span>
-          </PersonScrap>
-        </li>
-      ))}
-      {rated.length > shown.length && <li className="text-sm text-ink-2">и ещё {rated.length - shown.length}</li>}
+    <ul aria-label="Друзья" className={cn("flex flex-wrap items-center gap-2.5", className)}>
+      {shown.map((mark) => {
+        const { icon: Icon } = STATUS[mark.status];
+        return (
+          <li key={mark.user_id} title={`${nameOf(mark)}: ${describeMark(mark)}`}>
+            <PersonScrap color={mark.color} className="size-6.5 text-xs">
+              <span className="sr-only">
+                {nameOf(mark)}: {describeMark(mark)}
+              </span>
+              {mark.rating !== null ? (
+                <span aria-hidden>{formatRating(mark.rating)}</span>
+              ) : (
+                <Icon className="size-4" aria-hidden />
+              )}
+            </PersonScrap>
+          </li>
+        );
+      })}
+      {marks.length > shown.length && <li className="text-sm text-ink-2">и ещё {marks.length - shown.length}</li>}
     </ul>
-  );
-}
-
-/** Статус без оценки: в общей таблице и под сравнением. */
-export function StatusMark({ status }: { status: FriendMark["status"] }) {
-  const { icon: Icon, label } = STATUS[status];
-  return (
-    <span title={label} className="inline-grid h-8 w-full max-w-8 place-items-center text-ink-2">
-      <Icon className="size-4" aria-label={label} />
-    </span>
   );
 }
 

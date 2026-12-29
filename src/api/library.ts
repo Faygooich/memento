@@ -87,11 +87,6 @@ export async function updatePersonal(workId: string, patch: Partial<Omit<Persona
   if (!data.length) throw new AppError("work_not_found");
 }
 
-export async function setPrivate(workId: string, isPrivate: boolean) {
-  const { error } = await supabase.from("user_library").update({ is_private: isPrivate }).eq("work_id", workId);
-  if (error) throw error;
-}
-
 /** Какие из найденных вариантов уже добавлены: «источник:id» → id произведения. */
 export async function findLinked(externalIds: string[]): Promise<Map<string, string>> {
   if (!externalIds.length) return new Map();
