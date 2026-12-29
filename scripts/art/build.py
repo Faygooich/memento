@@ -525,7 +525,6 @@ ICONS = {
     ),
     "suitcase": thing("suitcase", RED, 0.7, 0.14, lift=0.6),
     "scale": thing("scale", RED, 0.85, 0.3),
-    "gear": thing("gear", RED, 0.55, 2.0),
 }
 CELL = 200
 strip = np.zeros((CELL, CELL * len(ICONS), 4))

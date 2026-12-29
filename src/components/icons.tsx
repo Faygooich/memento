@@ -46,7 +46,6 @@ export const Cottage = snip("house");
 export const Books = snip("books");
 export const Suitcase = snip("suitcase");
 export const Scale = snip("scale");
-export const Gear = snip("gear");
 
 export const ArrowDown = stamp("arrow-down");
 export const ArrowDownUp = stamp("arrow-down-up");
@@ -78,6 +77,7 @@ export const Plus = stamp("plus");
 export const RefreshCw = stamp("refresh-cw");
 export const Replace = stamp("replace");
 export const Search = stamp("search");
+export const Settings = stamp("settings");
 export const Star = stamp("star");
 export const StarFilled = stamp("star-filled");
 export const StickyNote = stamp("sticky-note");

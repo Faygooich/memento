@@ -1,4 +1,4 @@
-import { Scale, Suitcase, Cottage, Books, Plus, Gear } from "@/components/icons";
+import { Scale, Suitcase, Cottage, Books, Plus, Settings } from "@/components/icons";
 import logo from "@/assets/art/logo.webp";
 import { Suspense } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration } from "react-router";
@@ -71,7 +71,7 @@ export function AppShell() {
               <Plus aria-hidden /> <span className="max-lg:sr-only">Добавить произведение</span>
             </ButtonLink>
             <ButtonLink to="/settings" variant="ghost" size="icon" aria-label="Настройки">
-              <Gear className="size-9!" aria-hidden />
+              <Settings className="size-6!" aria-hidden />
             </ButtonLink>
           </div>
         </div>
