@@ -31,6 +31,9 @@
   --photo: #fdfaf2;
   --paper: url("@/assets/art/paper.webp");
   --scrap: url("@/assets/art/scrap.webp");
+  --field: url("@/assets/art/field.webp");
+  --tag: url("@/assets/art/tag.webp");
+  --tag-on: url("@/assets/art/tag-on.webp");
   --stain: 0.55;
   --shadow: 1px 2px 2px rgb(22 13 6 / 0.28), 3px 7px 16px rgb(22 13 6 / 0.2);
 }
@@ -58,6 +61,9 @@
     --photo: #d9ccb4;
     --paper: url("@/assets/art/paper-dark.webp");
     --scrap: url("@/assets/art/scrap-dark.webp");
+    --field: url("@/assets/art/field-dark.webp");
+    --tag: url("@/assets/art/tag-dark.webp");
+    --tag-on: url("@/assets/art/tag-on-dark.webp");
     --stain: 0.8;
     --shadow: 1px 2px 2px rgb(0 0 0 / 0.5), 3px 8px 18px rgb(0 0 0 / 0.45);
   }
@@ -84,6 +90,9 @@
   --photo: #d9ccb4;
   --paper: url("@/assets/art/paper-dark.webp");
   --scrap: url("@/assets/art/scrap-dark.webp");
+  --field: url("@/assets/art/field-dark.webp");
+  --tag: url("@/assets/art/tag-dark.webp");
+  --tag-on: url("@/assets/art/tag-on-dark.webp");
   --stain: 0.8;
   --shadow: 1px 2px 2px rgb(0 0 0 / 0.5), 3px 8px 18px rgb(0 0 0 / 0.45);
 }
@@ -212,6 +221,125 @@
     background: var(--strip);
     mask: url("@/assets/art/strip.webp") center / 100% 100% no-repeat;
     transition: background-color 0.15s;
+  }
+}
+
+/* Под пунктом меню при наведении приклеивается полоска крафта. */
+@utility paste-on {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 1px -3px;
+    z-index: -1;
+    background: var(--kraft);
+    mask: url("@/assets/art/strip.webp") center / 100% 100% no-repeat;
+    opacity: 0;
+    transform: translateY(-7px) rotate(3deg);
+    transition:
+      opacity 0.12s,
+      transform 0.28s var(--ease-settle);
+  }
+  @media (hover: hover) {
+    &:hover::before {
+      opacity: 1;
+      transform: rotate(-1.4deg);
+    }
+    &:nth-child(even):hover::before {
+      transform: rotate(1.1deg);
+    }
+  }
+  &:active::before {
+    opacity: 1;
+    transform: scale(0.96);
+  }
+}
+
+/* Печатный бланк: клочок бумаги с неровной типографской рамкой. Рисунок — переменная --slip:
+   --field для полей, --tag для списков и переключателей, --tag-on для выбранного и ошибки. */
+@utility slip {
+  border: 1px solid transparent;
+  border-image: var(--slip) 24 fill / 12px / 2px stretch;
+  filter: drop-shadow(1px 1px 1px rgb(22 13 6 / 0.22));
+  transition: filter 0.15s;
+  &:hover:not(:disabled) {
+    filter: drop-shadow(1px 2px 2px rgb(22 13 6 / 0.42));
+  }
+}
+
+/* Галочка: пустая клетка бланка, в которую ставят штамп. */
+@utility tick {
+  appearance: none;
+  flex-shrink: 0;
+  width: 1.375rem;
+  height: 1.375rem;
+  border: 1px solid transparent;
+  border-image: var(--field) 24 fill / 9px / 1px stretch;
+  cursor: pointer;
+  &:checked::before {
+    content: "";
+    display: block;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: -0.2rem 0 0 -0.05rem;
+    background: var(--accent);
+    mask: url("@/assets/art/icons.webp") calc(var(--check) / var(--icons) * 100%) 0 / auto 100% no-repeat;
+    animation: var(--animate-stamp);
+  }
+  &:disabled {
+    opacity: 0.55;
+  }
+}
+
+/* Раскрытый список — та же вырезка, что и меню. Где браузер так не умеет, остаётся системный. */
+@utility picker {
+  appearance: none;
+  padding-block: 0;
+  line-height: calc(2.75rem - 2px);
+  @supports (appearance: base-select) {
+    &,
+    &::picker(select) {
+      appearance: base-select;
+    }
+    &::picker-icon {
+      display: none;
+    }
+    &::picker(select) {
+      min-width: anchor-size(width);
+      max-height: min(24rem, 60dvh);
+      margin-block: 6px;
+      padding: 0;
+      overflow-y: auto;
+      line-height: 1.4;
+      color: var(--ink);
+      background: none;
+      border: 14px solid transparent;
+      border-image: var(--scrap) 24 fill / 14px / 2px stretch;
+      filter: drop-shadow(1px 2px 1px rgb(22 13 6 / 0.3)) drop-shadow(3px 8px 12px rgb(22 13 6 / 0.25));
+    }
+    &:open::picker(select) {
+      animation: unfold 0.18s var(--ease-settle);
+    }
+    & option {
+      min-height: 2.5rem;
+      padding: 0 0.625rem;
+      gap: 0.75rem;
+      border-radius: var(--radius-control);
+      outline: none;
+    }
+    & option:is(:hover, :focus-visible) {
+      background: var(--surface-2);
+    }
+    & option::checkmark {
+      content: "";
+      order: 1;
+      width: 1.25rem;
+      height: 1.25rem;
+      margin-left: auto;
+      background: var(--accent);
+      mask: url("@/assets/art/icons.webp") calc(var(--check) / var(--icons) * 100%) 0 / auto 100% no-repeat;
+    }
   }
 }
 
@@ -430,6 +558,17 @@
 @media (forced-colors: active) {
   .icon {
     background: CanvasText;
+  }
+  .slip {
+    border-image: none;
+    border-color: ButtonText;
+  }
+  .tick {
+    appearance: auto;
+    border-image: none;
+    &::before {
+      display: none !important;
+    }
   }
 }
 

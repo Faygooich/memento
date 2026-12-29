@@ -121,7 +121,7 @@ function QuickSearch() {
       <div className="relative min-w-0 flex-1 basis-72">
         <Search
           aria-hidden
-          className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-ink-2"
+          className="pointer-events-none absolute z-1 top-1/2 left-3.5 size-5 -translate-y-1/2 text-ink-2"
         />
         <Input
           type="search"
@@ -198,7 +198,7 @@ function Welcome() {
               <Link
                 to={`/add?type=${type}`}
                 viewTransition
-                className="group flex h-full flex-col items-center gap-1.5 rounded-control px-1 py-3 text-center text-xs text-ink-2 transition-colors hover:bg-surface-2 hover:text-accent sm:text-sm md:w-24"
+                className="group flex h-full flex-col items-center gap-1.5 paste-on rounded-control px-1 py-3 text-center text-xs text-ink-2 transition-colors hover:text-ink sm:text-sm md:w-24"
               >
                 <Icon className="size-7 transition-transform duration-200 group-hover:-rotate-6" aria-hidden />
                 {label}

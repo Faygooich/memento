@@ -3,6 +3,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router/dom";
 import { queryClient } from "@/api/queries";
+import { checkPosition } from "@/components/icons";
 import { ToastProvider } from "@/components/ui/Toast";
 import { AuthProvider } from "@/lib/auth";
 import { isConfigured } from "@/lib/supabase";
@@ -18,6 +19,10 @@ function SetupNotice() {
       </p>
     </main>
   );
+}
+
+for (const [name, value] of Object.entries(checkPosition)) {
+  document.documentElement.style.setProperty(name, String(value));
 }
 
 createRoot(document.getElementById("root")!).render(

@@ -194,7 +194,7 @@ function WorkDetails({ work }: { work: Work }) {
             <li key={genre}>
               <Link
                 to={`/library?${new URLSearchParams({ genre })}`}
-                className="inline-flex min-h-8 items-center rounded-control border border-line-strong/50 px-2.5 text-sm hover:bg-surface-2"
+                className="slip inline-flex min-h-8 items-center px-3 text-sm [--slip:var(--tag)]"
               >
                 {genre}
               </Link>

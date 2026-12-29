@@ -49,7 +49,7 @@ export function CollectionPicker({ selected, onToggle, disabled }: Props) {
         >
           <input
             type="checkbox"
-            className="size-4.5 shrink-0 accent-accent"
+            className="tick"
             checked={selected.has(c.id)}
             disabled={disabled}
             onChange={(event) => onToggle(c.id, event.target.checked)}

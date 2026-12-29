@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 import { RuleBuilder } from "./RuleBuilder";
 import { Button } from "./ui/Button";
 import { Dialog } from "./ui/Dialog";
-import { Field, Input, Textarea } from "./ui/Field";
+import { ChoiceMark, Field, Input, Textarea } from "./ui/Field";
 import { useToast } from "./ui/Toast";
 
 interface Props {
@@ -93,17 +93,18 @@ function CollectionForm({ onOpenChange, collection, onSaved }: Props) {
               <label
                 key={kind.title}
                 className={cn(
-                  "flex cursor-pointer gap-3 rounded-control border p-3 has-focus-visible:outline-2 has-focus-visible:outline-accent",
-                  smart === kind.value ? "border-accent bg-accent-soft" : "border-line-strong/50 hover:bg-surface-2",
+                  "slip relative flex cursor-pointer gap-3 p-4 has-focus-visible:outline-2 has-focus-visible:outline-accent",
+                  smart === kind.value ? "[--slip:var(--tag-on)]" : "[--slip:var(--tag)]",
                 )}
               >
                 <input
                   type="radio"
                   name="kind"
-                  className="mt-1 size-4 accent-accent"
+                  className="absolute inset-0 cursor-pointer opacity-0"
                   checked={smart === kind.value}
                   onChange={() => setSmart(kind.value)}
                 />
+                <ChoiceMark selected={smart === kind.value} />
                 <span>
                   <span className="font-medium">{kind.title}</span>
                   <span className="block text-sm text-ink-2">{kind.text}</span>

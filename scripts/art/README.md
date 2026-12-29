@@ -8,10 +8,11 @@
 |---|---|---|
 | `coffee.png` | Rachel Michetti, Pikolo Espresso Bar | CC0 |
 | `cat.jpg` | [Screaming Bertha, «cat face on»](https://www.flickr.com/photos/46785529@N00/422908475) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| `cat-asleep.jpg` | [baronsquirrel, «Festas sleeping»](https://www.flickr.com/photos/baronsquirrel/99257755) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | `rocket.jpg` | SpaceX | общественное достояние |
 | `hubble_deep_field.jpg` | NASA, телескоп «Хаббл» | общественное достояние |
 
-Кот — из [Open Images](https://storage.googleapis.com/openimages/web/index.html): [файл](https://s3.amazonaws.com/open-images-dataset/validation/05ac515445e2b12f.jpg) сохраните как `cat.jpg`. Снимок обрезан и переведён в растр; его лицензия требует указывать автора, поэтому подпись есть и в приложении, внизу «Настроек».
+Коты — из [Open Images](https://storage.googleapis.com/openimages/web/index.html): [голову](https://s3.amazonaws.com/open-images-dataset/validation/05ac515445e2b12f.jpg) сохраните как `cat.jpg`, [спящего](https://s3.amazonaws.com/open-images-dataset/test/22f3edfa092f010e.jpg) — как `cat-asleep.jpg`. Снимки вырезаны и переведены в растр; лицензия требует указывать авторов, поэтому подписи есть и в приложении, внизу «Настроек».
 
 Остальные снимки из набора [scikit-image 0.25.2](https://github.com/scikit-image/scikit-image/tree/v0.25.2/skimage/data); права указаны в его `_fetchers.py`. Газетный текст — Гоголь, «Невский проспект». Бумага, края и кофейные кольца сгенерированы. Формы иконок — [Lucide](https://lucide.dev), ISC. Шрифты газеты — OFL и Apache 2.0, в приложение не входят.
 
@@ -19,7 +20,7 @@
 
 ## Пересборка
 
-Скачайте четыре снимка в папку `photos`. Понадобятся Python с `numpy scipy opencv-python-headless pillow fonttools brotli` и Chromium из Playwright.
+Скачайте пять снимков в папку `photos`. Понадобятся Python с `numpy scipy opencv-python-headless pillow fonttools brotli` и Chromium из Playwright.
 
 ```bash
 npm install --prefix scripts/art

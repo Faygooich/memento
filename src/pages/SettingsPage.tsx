@@ -1,11 +1,13 @@
 import { CircleCheck, CircleDashed, Download, LogOut } from "@/components/icons";
 import { useState, type ReactNode } from "react";
+import paperDark from "@/assets/art/paper-dark.webp";
+import paperLight from "@/assets/art/paper.webp";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { deleteAccount, deleteLibraryData, exportLibrary, updateProfile } from "@/api/library";
 import { queries, useLibraryMutation } from "@/api/queries";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/Dialog";
-import { Field, Input } from "@/components/ui/Field";
+import { ChoiceMark, Field, Input } from "@/components/ui/Field";
 import { ErrorState, Loading, PageHeader, Section } from "@/components/ui/States";
 import { useToast } from "@/components/ui/Toast";
 import { MEDIA } from "@/domain/media";
@@ -129,19 +131,19 @@ function Theme() {
   const [theme, setTheme] = usePreference("theme", THEMES, "system");
   return (
     <Section title="Оформление">
-      <div role="radiogroup" aria-label="Тема" className="flex flex-wrap gap-2">
+      <div role="radiogroup" aria-label="Тема" className="grid max-w-xl grid-cols-3 gap-2 sm:gap-4">
         {THEMES.map((t) => (
           <label
             key={t}
             className={cn(
-              "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-control border px-4 has-focus-visible:outline-2 has-focus-visible:outline-accent",
-              theme === t ? "border-accent bg-accent-soft" : "border-line-strong/50 hover:bg-surface-2",
+              "group slip relative flex cursor-pointer flex-col gap-2.5 p-3 has-focus-visible:outline-2 has-focus-visible:outline-accent",
+              theme === t ? "[--slip:var(--tag-on)]" : "[--slip:var(--tag)]",
             )}
           >
             <input
               type="radio"
               name="theme"
-              className="size-4 accent-accent"
+              className="absolute inset-0 cursor-pointer opacity-0"
               checked={theme === t}
               onChange={() => {
                 setTheme(t);
@@ -149,11 +151,44 @@ function Theme() {
                 else document.documentElement.dataset.theme = t;
               }}
             />
-            {THEME_LABELS[t]}
+            <ThemeSample theme={t} />
+            <span className="flex items-center gap-2 text-sm leading-tight font-medium sm:text-base">
+              <ChoiceMark selected={theme === t} />
+              {THEME_LABELS[t]}
+            </span>
           </label>
         ))}
       </div>
     </Section>
+  );
+}
+
+/** Образец бумаги: как будет выглядеть стол. Цвета постоянные, от текущей темы не зависят. */
+function ThemeSample({ theme }: { theme: (typeof THEMES)[number] }) {
+  const sheet = (dark: boolean, className?: string) => (
+    <span
+      className={cn("absolute inset-0 flex items-center justify-between px-1.5 sm:px-3", className)}
+      style={
+        dark
+          ? { background: `#1d140d url(${paperDark})`, color: "#f3e8d3" }
+          : { background: `#efe5d0 url(${paperLight})`, color: "#21160e" }
+      }
+    >
+      <span className="font-display text-3xl leading-none sm:text-5xl">МЕ</span>
+      <span className="font-display text-3xl leading-none sm:text-5xl" style={{ color: dark ? "#f0896b" : "#a12a18" }}>
+        МО
+      </span>
+    </span>
+  );
+  return (
+    <span
+      aria-hidden
+      className="photo relative block h-18 -rotate-1 overflow-hidden shadow-raised transition-[rotate] duration-300 ease-settle group-hover:rotate-0 sm:h-24"
+    >
+      {sheet(theme === "dark")}
+      {theme === "system" &&
+        sheet(true, "[clip-path:polygon(56%_0,100%_0,100%_100%,44%_100%,49%_82%,45%_64%,53%_45%,48%_27%,55%_12%)]")}
+    </span>
   );
 }
 
@@ -237,9 +272,10 @@ function Sources() {
           Саундтреки: <Out href="https://musicbrainz.org">MusicBrainz</Out>, данные CC0.
         </p>
         <p className="mt-1 text-sm text-ink-2">
-          Кот в коллажах: <Out href="https://www.flickr.com/photos/46785529@N00/422908475">«cat face on»</Out>,
-          Screaming Bertha, <Out href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</Out>; снимок вырезан и
-          пропечатан точками.
+          Коты: <Out href="https://www.flickr.com/photos/46785529@N00/422908475">«cat face on»</Out>, Screaming Bertha,
+          и <Out href="https://www.flickr.com/photos/baronsquirrel/99257755">«Festas sleeping»</Out>, baronsquirrel. Оба{" "}
+          <Out href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</Out>; снимки вырезаны и пропечатаны
+          точками.
         </p>
       </Section>
     </div>

@@ -4,6 +4,7 @@ import { formatRating } from "@/domain/format";
 import { RATING_VALUES } from "@/domain/rating";
 import { cn } from "@/lib/cn";
 import { Button } from "./ui/Button";
+import { DropArrow, trigger } from "./ui/Field";
 import { PopoverContent, PopoverRoot, PopoverTrigger } from "./ui/Menu";
 
 interface Props {
@@ -63,10 +64,10 @@ export function RatingPicker({ value, onChange, context, compact, className }: P
       <PopoverTrigger
         aria-label={`Моя оценка «${context}»: ${value === null ? (compact ? "нет" : "поставить оценку") : `${formatRating(value)}${compact ? "" : " из 10"}`}`}
         className={cn(
-          "inline-flex items-center rounded-control transition-colors",
+          "inline-flex items-center",
           compact
-            ? "h-9 min-w-9 justify-center gap-1 px-2 text-sm tabular-nums hover:bg-surface-2"
-            : "h-11 justify-between gap-2 border border-line-strong bg-surface px-3 hover:border-ink-2",
+            ? "h-9 min-w-9 justify-center gap-1 rounded-control px-2 text-sm tabular-nums transition-colors hover:bg-surface-2"
+            : cn(trigger, "justify-between gap-2"),
           className,
         )}
       >
@@ -76,6 +77,7 @@ export function RatingPicker({ value, onChange, context, compact, className }: P
         {value !== null && <span className={cn("font-semibold", !compact && "text-lg")}>{formatRating(value)}</span>}
         {/* Пробел нужен, чтобы видимый текст читался как «9 из 10» и совпадал с подписью. */ " "}
         {!compact && <span className="mr-auto text-ink-2">{value === null ? "Поставить оценку" : "из 10"}</span>}
+        {!compact && <DropArrow />}
       </PopoverTrigger>
       <PopoverContent aria-label={`Оценка «${context}»`} className="w-72">
         <div ref={grid} onKeyDown={onKeyDown} className="grid grid-cols-5 gap-1">

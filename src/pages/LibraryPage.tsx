@@ -1,10 +1,10 @@
-import { ArrowDownUp, ChevronDown, LayoutGrid, List, Search, X } from "@/components/icons";
+import { ArrowDownUp, LayoutGrid, List, Search, X } from "@/components/icons";
 import { useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { queries } from "@/api/queries";
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { Field, Input, Select } from "@/components/ui/Field";
+import { DropArrow, Field, Input, Select, trigger } from "@/components/ui/Field";
 import { PopoverContent, PopoverRoot, PopoverTrigger } from "@/components/ui/Menu";
 import { EmptyState, ErrorState, PageHeader } from "@/components/ui/States";
 import { WorkItems, WorkItemsSkeleton, type View } from "@/components/WorkItems";
@@ -140,7 +140,7 @@ function SearchInput({ value, onChange }: { value: string; onChange: (query: str
     <div className="relative min-w-0 flex-1 basis-60">
       <Search
         aria-hidden
-        className="pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2 text-ink-2"
+        className="pointer-events-none absolute z-1 top-1/2 left-3 size-4.5 -translate-y-1/2 text-ink-2"
       />
       <Input
         type="search"
@@ -160,18 +160,14 @@ function FilterButton({ label, count, children }: { label: string; count: number
     <PopoverRoot>
       <PopoverTrigger
         className={cn(
-          "group/trigger inline-flex h-11 items-center gap-1.5 rounded-control border px-3.5 font-medium transition-colors",
-          count
-            ? "border-accent bg-accent-soft text-accent"
-            : "border-line-strong/50 bg-surface hover:border-line-strong",
+          trigger,
+          "inline-flex items-center gap-2 font-medium",
+          count > 0 && "text-accent [--slip:var(--tag-on)]",
         )}
       >
         {label}
         {count > 0 && <span className="tabular-nums">{count}</span>}
-        <ChevronDown
-          className="size-4 transition-[rotate] duration-200 group-data-[state=open]/trigger:rotate-180"
-          aria-hidden
-        />
+        <DropArrow />
       </PopoverTrigger>
       <PopoverContent aria-label={`Фильтр: ${label.toLowerCase()}`} className="w-72">
         {children}
@@ -198,7 +194,7 @@ function CheckList({
         >
           <input
             type="checkbox"
-            className="size-4.5 accent-accent"
+            className="tick"
             checked={selected.includes(o.value)}
             onChange={() => onToggle(o.value)}
           />
@@ -263,7 +259,7 @@ function RatingRange({ filters, update }: { filters: LibraryFilters; update: Upd
       <label className="col-span-2 flex min-h-10 cursor-pointer items-center gap-3">
         <input
           type="checkbox"
-          className="size-4.5 accent-accent"
+          className="tick"
           checked={filters.unrated}
           onChange={(e) => update({ unrated: e.target.checked, ratingMin: null, ratingMax: null })}
         />
@@ -285,11 +281,11 @@ export function SortSelect({
   const info = SORT_LABELS[sort.by];
   const next = sort.dir === "asc" ? "desc" : "asc";
   return (
-    <div className="flex">
+    <div className="flex gap-1.5">
       <Select
         aria-label="Сортировка"
         value={sort.by}
-        className="w-52 [&_select]:rounded-r-none"
+        className="w-52"
         onChange={(e) => {
           const by = e.target.value as SortConfig["by"];
           onChange({ by, dir: SORT_LABELS[by].first });
@@ -303,7 +299,6 @@ export function SortSelect({
       </Select>
       <Button
         size="icon"
-        className="-ml-px rounded-l-none border-line-strong"
         aria-label={`Порядок: ${info[sort.dir]}. Сменить на: ${info[next]}`}
         title={info[sort.dir]}
         onClick={() => onChange({ by: sort.by, dir: next })}

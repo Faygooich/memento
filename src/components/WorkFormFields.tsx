@@ -5,7 +5,8 @@ import { queries } from "@/api/queries";
 import { MEDIA, MEDIA_TYPES, ROLE_CODES, ROLES, type MediaType } from "@/domain/media";
 import type { FieldErrors, WorkFormValues } from "@/domain/work-form";
 import { Button } from "./ui/Button";
-import { Field, Input, Select, Textarea } from "./ui/Field";
+import { cn } from "@/lib/cn";
+import { DropArrow, Field, Input, Select, Textarea, trigger } from "./ui/Field";
 import { Cover } from "./Cover";
 
 interface Props {
@@ -217,10 +218,15 @@ export function WorkFormFields({ values, errors, onChange }: Props) {
           {(p) => <Textarea {...p} {...text("description")} rows={4} />}
         </Field>
         <details
-          className="rounded-control border border-line px-4 py-3"
+          className="group/more"
           open={errors.cover_url || errors.alt_titles || errors.people ? true : undefined}
         >
-          <summary className="cursor-pointer font-medium">Обложка, другие названия, участники</summary>
+          <summary
+            className={cn(trigger, "flex cursor-pointer list-none items-center justify-between gap-3 font-medium")}
+          >
+            Обложка, другие названия, участники
+            <DropArrow className="group-open/more:[&_.icon]:rotate-180" />
+          </summary>
           <div className="mt-4 flex flex-col gap-4">
             <Field label="Ссылка на обложку" error={errors.cover_url} hint="Адрес картинки, начинающийся с https://">
               {(p) => <Input {...p} {...text("cover_url")} inputMode="url" />}

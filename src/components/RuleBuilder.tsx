@@ -42,8 +42,8 @@ function ChoiceChips({
             aria-pressed={selected}
             onClick={() => onChange(selected ? value.filter((v) => v !== o.value) : [...value, o.value])}
             className={cn(
-              "min-h-9 rounded-control border px-2.5 text-sm",
-              selected ? "border-accent bg-accent-soft text-accent" : "border-line-strong/50 hover:bg-surface-2",
+              "slip min-h-9 px-3 text-sm",
+              selected ? "text-accent [--slip:var(--tag-on)]" : "[--slip:var(--tag)]",
             )}
           >
             {o.label}

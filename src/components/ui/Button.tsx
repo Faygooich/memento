@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 const VARIANTS = {
   primary: "strip text-on-accent [--strip:var(--accent)] hover:[--strip:var(--accent-hover)]",
   secondary: "strip text-ink [--strip:var(--kraft)] hover:[--strip:var(--kraft-hover)]",
-  ghost: "text-ink hover:bg-surface-2",
+  ghost: "paste-on text-ink",
   danger: "strip text-on-accent [--strip:var(--danger-strip)] hover:[--strip:var(--accent-hover)]",
 } as const;
 const SIZES = {

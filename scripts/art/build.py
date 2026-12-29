@@ -229,6 +229,22 @@ iris = smooth(eyes, 0.05, 0.3) * smooth(im[..., 1] - im[..., 2], 0.06, 0.16) * s
 cat = cutout(levels(luma(im), 1, 99, 0.95), cat_points, 7.5, 45, 31, spots=[(iris, rgb("#c98a2b"))])
 cat = cat[int(76 * 1.15) : int(912 * 1.15), int(145 * 1.15) : int(802 * 1.15)]
 
+# Второй кот спит дугой, как месяц. Рыжее брюхо — второй краской.
+im = load(PHOTOS / "cat-asleep.jpg", 1.5)
+asleep_points = np.array([
+    [177, 130], [178, 151], [198, 174], [196, 195], [177, 226], [142, 250], [195, 257], [208, 270], [209, 281],
+    [226, 292], [286, 295], [290, 311], [234, 366], [220, 386], [198, 405], [166, 427], [161, 441], [163, 455],
+    [176, 464], [206, 461], [229, 435], [241, 435], [256, 446], [281, 439], [287, 434], [294, 396], [318, 365],
+    [366, 363], [377, 355], [400, 351], [420, 358], [459, 360], [488, 373], [504, 374], [521, 397], [540, 398],
+    [558, 414], [589, 420], [616, 442], [631, 445], [657, 475], [685, 491], [697, 507], [715, 532], [712, 546],
+    [700, 558], [674, 609], [672, 628], [678, 642], [694, 646], [714, 641], [718, 618], [743, 589], [801, 596],
+    [843, 578], [849, 583], [853, 687], [872, 695], [898, 690], [902, 681], [899, 597], [886, 516], [882, 383],
+    [847, 304], [789, 271], [757, 234], [708, 208], [671, 178], [638, 158], [563, 138], [368, 135], [241, 145],
+    [205, 132],
+]) * 1.5
+ginger = smooth(im[..., 0] - im[..., 2], 0.24, 0.5) * smooth(luma(im), 0.22, 0.45) * 0.8
+asleep = cutout(levels(luma(im), 1, 97, 0.8), asleep_points, 7.5, 45, 33, spots=[(ginger, rgb("#d08a4a"))])
+
 im = load(PHOTOS / "rocket.jpg", K)[: 820]
 rocket_points = np.array([[312, 128], [321, 122], [331, 128], [338, 175], [340, 290], [344, 340], [360, 352], [362, 408], [284, 408], [284, 356], [302, 340], [304, 180]])
 rocket_gray = np.clip(levels(luma(im), 5, 99.7, 0.55), 0, 1)
@@ -241,7 +257,9 @@ side = im.shape[0]
 stars = np.clip(levels(im, 4, 99.2, 0.6) * 1.15 + 0.06, 0, 1)
 moon = cutout(stars, np.c_[0.5 + 0.44 * np.cos(t), 0.5 + 0.44 * np.sin(t)] * side, 7.5, 45, 51)
 
-save("cat.webp", cat, 80, width=420)
+lying = paste(np.zeros((1300, 1700, 4)), asleep, 850, 650, 17, 1.0, 0)
+ys, xs = np.where(lying[..., 3] > 0.05)
+save("cat.webp", lying[ys.min() : ys.max(), xs.min() : xs.max()], 80, width=640)
 
 stain_a, stain_b, stain_c = ring(1000, 3, 0.37), ring(1000, 8, 0.34), ring(1000, 15, 0.40, gap=False)
 stain = lambda a: np.dstack([np.broadcast_to(COFFEE, (*a.shape, 3)), a])
@@ -286,8 +304,8 @@ save("poster.webp", c[..., :3], 76)
 
 # --- Логотип: буквы из разных газет -------------------------------------------
 STYLES = [  # фон, краска, наклон, сдвиг по высоте, масштаб
-    (NEWS, INK, -4, 0, 1.0), (RED, WHITE, 5, 14, 0.86), (INK, WHITE, 3, -6, 1.0), (WHITE, INK, -6, 16, 0.86),
-    (rgb("#c9ad7c"), INK, 4, 4, 0.92), (NEWS, RED, -3, -4, 1.0), (INK, NEWS, 7, 20, 0.8),
+    (NEWS, INK, -4, 0, 1.1), (RED, WHITE, 5, 30, 0.79), (INK, WHITE, 3, -6, 1.1), (WHITE, INK, -6, 32, 0.79),
+    (rgb("#c9ad7c"), INK, 4, 22, 0.84), (NEWS, RED, -3, 10, 0.93), (INK, NEWS, 7, 36, 0.74),
 ]
 tiles, rng = [], np.random.default_rng(81)
 for i, (ground, color, tilt, dy, scale) in enumerate(STYLES):
@@ -304,16 +322,18 @@ for i, (ground, color, tilt, dy, scale) in enumerate(STYLES):
     else:
         tiles.append((sheet(face, *tear(h, w, 8, 110 + i, 0.8)), tilt, dy, scale))
 width = round(sum(t[0].shape[1] * t[3] for t in tiles) * 0.93) + 60
-c, x = collage(440, width), 26.0
+c, x = collage(500, width), 26.0
 for item, tilt, dy, scale in tiles:
     half = item.shape[1] * scale / 2
-    c = paste(c, item, x + half, 215 + dy, tilt, scale, 0.36)
+    c = paste(c, item, x + half, 245 + dy, tilt, scale, 0.36)
     x += half * 2 * 0.93
 ys, xs = np.where(c[..., 3] > 0.05)
 logo = c[ys.min() : ys.max(), xs.min() : xs.max()]
 save("logo.webp", logo, 86, width=720)
-item = tiles[0][0]
-icon = paste(collage(400, 400), item, 200, 200, -4, 380 / max(item.shape[:2]) * 0.98, 0.3)
+# Иконка вкладки: те же «M» и «e» крупно, внахлёст, чтобы читались и в 16 px.
+big, small = tiles[0][0], tiles[1][0]
+icon = paste(collage(400, 400), big, 150, 180, -4, 312 / big.shape[0], 0.3)
+icon = paste(icon, small, 276, 262, 5, 236 / small.shape[0], 0.4)
 save("../../../public/favicon.png", icon, width=128)
 
 # --- Детали интерфейса --------------------------------------------------------
@@ -324,6 +344,34 @@ for name, color, seed in [("scrap.webp", rgb("#f8f1e1"), 121), ("scrap-dark.webp
     face = paper(lh, lw, color, seed, 1.0 if name == "scrap.webp" else 0.7)
     fiber = WHITE if name == "scrap.webp" else rgb("#6a5440")
     save(name, np.dstack([np.broadcast_to(fiber, face.shape) * (1 - printed[..., None]) + face * printed[..., None], mask]), 80)
+
+# Бланки для border-image: клочок бумаги с типографской рамкой. Поле 44 px = 88 px картинки, край 24 px.
+# field — поля ввода, tag — списки и переключатели, tag-on — выбранное и ошибка.
+def slip(face_color, line_color, seed, wear=0.5):
+    h, w = 88, 640
+    y, x = np.mgrid[:h, :w].astype(float)
+    mask, printed = tear(h, w, 4, seed, 0.6)
+    face = paper(h, w, face_color, seed, 1.1)
+    # Линейки набора: чуть кривые, разной толщины, на углах не сходятся, краска местами легла бледнее.
+    line = np.zeros((h, w))
+    rng = np.random.default_rng(seed)
+    for along, across, size, length in [(x, y, h, w), (x, h - 1 - y, h, w), (y, x, w, h), (y, w - 1 - x, w, h)]:
+        bend = 0.9 * noise(1, length, 3.0, int(rng.integers(1 << 30)))[0][along.astype(int)]
+        thick = 1.5 + 0.35 * noise(1, length, 1.6, int(rng.integers(1 << 30)))[0][along.astype(int)]
+        inside = smooth(along, 5, 7) * smooth(length - 1 - along, 5, 7)
+        line = np.maximum(line, smooth(thick - np.abs(across - 9 - bend), -0.7, 0.7) * inside)
+    line *= np.clip(1 - 0.2 * wear * np.clip(noise(h, w, 1.5, seed + 5), 0, 3), 0.45, 1)
+    face = over(face, line_color, line)
+    edge = WHITE if face_color.mean() > 0.5 else np.clip(face_color * 1.9 + 0.08, 0, 1)
+    return np.dstack([np.broadcast_to(edge, face.shape) * (1 - printed[..., None]) + face * printed[..., None], mask])
+
+
+for name, face, line, seed in [
+    ("field.webp", "#fbf5e7", "#4a3524", 171), ("field-dark.webp", "#2c2016", "#c6b193", 171),
+    ("tag.webp", "#e0cca4", "#4a3524", 172), ("tag-dark.webp", "#463424", "#c6b193", 172),
+    ("tag-on.webp", "#f3d6c3", "#a12a18", 173), ("tag-on-dark.webp", "#4d271b", "#f0896b", 173),
+]:
+    save(name, slip(rgb(face), rgb(line), seed), 84)
 
 # Маска рваной полосы (низ шапки, край кнопок): белое — видно.
 h, w = 64, 1600

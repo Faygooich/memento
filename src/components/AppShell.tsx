@@ -16,18 +16,15 @@ const NAV = [
   { to: "/stats", label: "Статистика", icon: ChartColumn },
 ];
 
-export function Logo({ className = "h-11 w-auto" }: { className?: string }) {
-  return <img src={logo} alt="MeMento" width={720} height={172} className={className} />;
+export function Logo({ className = "h-12 w-auto" }: { className?: string }) {
+  return <img src={logo} alt="MeMento" width={720} height={191} className={className} />;
 }
 
 const desktopLink = ({ isActive }: { isActive: boolean }) =>
-  cn(
-    "rounded-control px-3 py-2 font-medium transition-colors hover:bg-surface-2",
-    isActive ? "text-accent" : "text-ink",
-  );
+  cn("paste-on rounded-control px-3 py-2 font-medium transition-colors", isActive ? "text-accent" : "text-ink");
 const mobileLink = ({ isActive }: { isActive: boolean }) =>
   cn(
-    "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium transition-colors [&_.icon]:transition-[scale] [&_.icon]:duration-150 active:[&_.icon]:scale-85",
+    "paste-on flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium transition-colors [&_.icon]:transition-[scale] [&_.icon]:duration-150 active:[&_.icon]:scale-85",
     isActive ? "text-accent" : "text-ink-2",
   );
 
@@ -68,7 +65,13 @@ export function AppShell() {
             <ButtonLink to="/add" variant="primary" className="max-md:hidden">
               <Plus aria-hidden /> Добавить произведение
             </ButtonLink>
-            <ButtonLink to="/settings" variant="ghost" size="icon" aria-label="Настройки">
+            <ButtonLink
+              to="/settings"
+              variant="ghost"
+              size="icon"
+              aria-label="Настройки"
+              className="[&_.icon]:transition-[rotate] [&_.icon]:duration-300 [&_.icon]:ease-settle hover:[&_.icon]:rotate-60"
+            >
               <Settings aria-hidden />
             </ButtonLink>
           </div>
