@@ -52,7 +52,7 @@ export const COLOR_LABELS: Record<Color, string> = {
   coffee: "Кофе",
 };
 
-/** Столько же проверяют enter_title и invite_friend. */
+/** Столько же проверяют функции приглашений в базе. */
 export const MAX_MEMBERS = 8;
 
 export const person = z.object({
@@ -72,6 +72,11 @@ export const share = z.object({
   invited: z.array(person.extend({ by_me: z.boolean() })),
 });
 export type Share = z.infer<typeof share>;
+/** Моя коллекция, открытая друзьям. changed — состав разошёлся с тем, на что позвали; бывает только у главного. */
+export const collectionShare = share.extend({ changed: z.boolean() });
+
+/** Столько же проверяет fill_share: больше за раз не принять, не упершись в предел времени запроса. */
+export const MAX_SHARED_WORKS = 200;
 
 const card = z.object({
   media_type: z.enum(MEDIA_TYPES),
@@ -83,6 +88,26 @@ export const invite = card.extend({ title_id: z.string(), invite_code: z.string(
 export type Invite = z.infer<typeof invite>;
 /** work_id — своя карточка, если приглашение уже принято. */
 export const invitePreview = card.extend({ work_id: z.string().nullable(), members: z.array(person) });
+
+/** Приглашение на коллекцию. is_update — я уже там, зовут на добавленное. */
+export const collectionInvite = z.object({
+  share_id: z.string(),
+  invite_code: z.string(),
+  name: z.string(),
+  count: z.number(),
+  is_update: z.boolean(),
+  cover: card,
+  from: person,
+});
+export type CollectionInvite = z.infer<typeof collectionInvite>;
+/** collection_id — своя коллекция, если уже принято; тогда titles — только новое. people — все, чьи цвета заняты. */
+export const collectionPreview = z.object({
+  name: z.string(),
+  collection_id: z.string().nullable(),
+  titles: z.array(card.extend({ title_id: z.string() })),
+  members: z.array(person),
+  people: z.array(person),
+});
 
 const friendMark = person.extend({ status: z.enum(STATUSES), rating: z.number().nullable() });
 export type FriendMark = z.infer<typeof friendMark>;

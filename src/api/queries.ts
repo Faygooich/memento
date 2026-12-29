@@ -55,9 +55,26 @@ export const queries = {
       queryFn: () => friends.getShares(workId),
       refetchOnWindowFocus: true,
     }),
+  collectionShare: (collectionId: string) =>
+    queryOptions({
+      queryKey: [LIBRARY, "collection-share", collectionId],
+      queryFn: () => friends.getCollectionShare(collectionId),
+      refetchOnWindowFocus: true,
+    }),
   invites: queryOptions({ queryKey: [LIBRARY, "invites"], queryFn: friends.getInvites, refetchOnWindowFocus: true }),
   invite: (code: string) =>
     queryOptions({ queryKey: [LIBRARY, "invite", code], queryFn: () => friends.previewInvite(code) }),
+  collectionInvites: queryOptions({
+    queryKey: [LIBRARY, "collection-invites"],
+    queryFn: friends.getCollectionInvites,
+    refetchOnWindowFocus: true,
+  }),
+  // Ключ начинается как у invite: форма имени и цвета обновляет оба приглашения сразу.
+  collectionInvite: (code: string) =>
+    queryOptions({
+      queryKey: [LIBRARY, "invite", "collection", code],
+      queryFn: () => friends.previewSharedCollection(code),
+    }),
   profile: queryOptions({ queryKey: ["profile"], queryFn: api.getProfile }),
 
   catalogSearch: (query: string, type: MediaType | null) =>

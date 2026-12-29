@@ -1,5 +1,15 @@
 import { z } from "zod";
-import { friendMarks, invite, invitePreview, person, share, type Color } from "@/domain/people";
+import {
+  collectionInvite,
+  collectionPreview,
+  collectionShare,
+  friendMarks,
+  invite,
+  invitePreview,
+  person,
+  share,
+  type Color,
+} from "@/domain/people";
 import { rpc } from "./library";
 
 const nothing = z.unknown();
@@ -34,3 +44,27 @@ export const previewInvite = (code: string) => rpc("preview_invite", { p_code: c
 export const joinTitle = (code: string, identity: Identity | null) =>
   rpc("join_title", { p_code: code, ...identityArgs(identity) }, z.string());
 export const declineInvite = (titleId: string) => rpc("decline_invite", { p_title: titleId }, nothing);
+
+export const getCollectionShare = (collectionId: string) =>
+  rpc("collection_share", { p_collection: collectionId }, collectionShare.nullable());
+/** Поделиться коллекцией целиком; возвращает, куда звать. identity = null — прежние имя и цвет. */
+export const shareCollection = (collectionId: string, identity: Identity | null) =>
+  rpc("share_collection", { p_collection: collectionId, ...identityArgs(identity) }, z.string());
+/** Записать нынешний состав и позвать на новое тех, кто уже здесь. */
+export const refreshSharedCollection = (collectionId: string) =>
+  rpc("refresh_shared_collection", { p_collection: collectionId }, nothing);
+export const inviteToCollection = (shareId: string, userId: string) =>
+  rpc("invite_to_collection", { p_share: shareId, p_user: userId }, nothing);
+export const resetCollectionLink = (shareId: string) => rpc("reset_collection_link", { p_share: shareId }, nothing);
+/** Себя — выйти со всех произведений, другого — убрать, а без ответа — отменить приглашение. */
+export const leaveCollection = (shareId: string, userId: string) =>
+  rpc("leave_collection", { p_share: shareId, p_user: userId }, nothing);
+
+export const getCollectionInvites = () => rpc("list_collection_invites", {}, z.array(collectionInvite));
+export const previewSharedCollection = (code: string) =>
+  rpc("preview_shared_collection", { p_code: code }, collectionPreview.nullable());
+/** Принять коллекцию; возвращает свою, с теми же произведениями. */
+export const joinCollection = (code: string, identity: Identity | null) =>
+  rpc("join_collection", { p_code: code, ...identityArgs(identity) }, z.string());
+export const declineCollectionInvite = (shareId: string) =>
+  rpc("decline_collection_invite", { p_share: shareId }, nothing);

@@ -55,6 +55,10 @@ export const router = createBrowserRouter(
                   path: "/join/:code",
                   lazy: async () => ({ Component: (await import("@/pages/JoinPage")).JoinPage }),
                 },
+                {
+                  path: "/join/collection/:code",
+                  lazy: async () => ({ Component: (await import("@/pages/JoinPage")).JoinCollectionPage }),
+                },
                 { path: "/add", lazy: async () => ({ Component: (await import("@/pages/AddPage")).AddPage }) },
                 {
                   path: "/add/manual",

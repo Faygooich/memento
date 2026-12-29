@@ -1,5 +1,5 @@
 import { createUser, localStack, removeUser, type TestUser } from "../helpers.ts";
-import { card, expect, items, seed, signIn, test } from "./fixtures.ts";
+import { card, expect, items, seed, setRating, signIn, test } from "./fixtures.ts";
 
 const dune = {
   display_title: "Дюна",
@@ -93,6 +93,98 @@ test("на произведение зовут по ссылке, а знако�
   });
 });
 
+test("коллекцией делятся целиком: по ссылке, кнопкой и с новым составом", async ({
+  anonymous: page,
+  user,
+  browser,
+}) => {
+  test.setTimeout(60_000);
+  const ids = await seed(user, [
+    { ...dune, personal_rating: 9, status: "completed" },
+    { display_title: "Чернобыль", media_type: "series", release_year: 2019, personal_rating: 10 },
+    { display_title: "Дневник", media_type: "book", personal_rating: 5 },
+  ]);
+  const shelf = async (name: string, works: string[]) => {
+    const { data } = await user.client
+      .from("collections")
+      .insert({ name, collection_type: "manual", sort_config: { by: "position", dir: "asc" } })
+      .select("id")
+      .single();
+    for (const work of works)
+      await user.client.rpc("add_to_collection", { p_collection_id: data!.id, p_work_id: work });
+    return data!.id as string;
+  };
+  const winter = await shelf("На зиму", ids.slice(0, 2));
+  const diary = await shelf("Полка", ids.slice(2));
+  await withFriend([{ ...dune, personal_rating: 6, status: "completed" }], async (friend) => {
+    await page.goto(`/collections/${winter}`);
+    await page.getByRole("button", { name: "Позвать друзей" }).click();
+    await expect(page.getByText("сразу на всё: 2 произведения")).toBeVisible();
+    await page.getByLabel("Ваше имя для друзей").fill("Лера");
+    await page.getByRole("button", { name: "Мак", exact: true }).click();
+    await page.getByRole("button", { name: "Дальше" }).click();
+    const link = await page.getByLabel("Ссылка-приглашение").inputValue();
+    expect(link).toContain("/join/collection/");
+
+    const context = await browser.newContext();
+    const guest = await context.newPage();
+    await signIn(guest, friend);
+    await guest.goto(new URL(link).pathname);
+    await expect(guest.getByRole("list", { name: "Что в коллекции" }).getByRole("listitem")).toHaveCount(2);
+    await expect(guest.getByRole("list", { name: "Кто уже здесь" })).toHaveText("Лера");
+    await guest.getByLabel("Ваше имя для друзей").fill("Аня");
+    await guest.getByRole("button", { name: "Море" }).click();
+    await guest.getByRole("button", { name: "Принять" }).click();
+
+    // Одно согласие — и оба произведения на месте, с оценками; свои ставятся тут же.
+    await expect(guest.getByRole("heading", { name: "На зиму" })).toBeVisible();
+    const hers = "Коллекция «На зиму»";
+    await expect(items(guest, hers)).toHaveCount(2);
+    await expect(card(guest, "Дюна", hers).getByRole("list", { name: "Друзья" })).toContainText("Лера: 9");
+    await expect(card(guest, "Чернобыль", hers).getByRole("list", { name: "Друзья" })).toContainText("Лера: 10");
+    await setRating(guest, card(guest, "Чернобыль", hers).getByRole("button", { name: /^Моя оценка/ }), "8");
+    await expect(card(guest, "Чернобыль", hers).getByRole("button", { name: /^Моя оценка/ })).toContainText("8");
+    await page.goto(`/collections/${winter}`);
+    await expect(card(page, "Дюна", hers).getByRole("list", { name: "Друзья" })).toContainText("Аня: 6");
+    await expect(card(page, "Чернобыль", hers).getByRole("list", { name: "Друзья" })).toContainText("Аня: 8");
+
+    // Новое уходит друзьям одним нажатием.
+    await user.client.rpc("add_to_collection", { p_collection_id: winter, p_work_id: ids[2] });
+    await page.reload();
+    await page.getByRole("button", { name: "Позвать друзей" }).click();
+    await page.getByRole("button", { name: "Обновить состав" }).click();
+    await expect(page.getByText("Состав обновлён")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Обновить состав" })).toHaveCount(0);
+    await guest.goto("/");
+    const invites = guest.getByRole("region", { name: "Приглашения" });
+    await expect(invites).toContainText("Новое в коллекции: 1 произведение");
+    await guest.getByRole("button", { name: "Принять: На зиму" }).click();
+    await expect(guest.getByText("Коллекция «На зиму» теперь с друзьями")).toBeVisible();
+    await expect(invites).toHaveCount(0);
+
+    // Знакомого на другую коллекцию зовут кнопкой.
+    await page.goto(`/collections/${diary}`);
+    await page.getByRole("button", { name: "Позвать друзей" }).click();
+    await page.getByRole("button", { name: "Позвать: Аня" }).click();
+    await expect(page.getByText("Аня: приглашение отправлено")).toBeVisible();
+    await guest.goto("/library");
+    await expect(invites.getByRole("listitem")).toHaveCount(1);
+    await guest.getByRole("button", { name: "Отказаться: Полка" }).click();
+    await expect(invites).toHaveCount(0);
+
+    // Выход закрывает оценки сразу на всём.
+    await page.goto(`/collections/${winter}`);
+    await expect(items(page, hers).getByRole("list", { name: "Друзья" })).toHaveCount(3);
+    await page.getByRole("button", { name: "Позвать друзей" }).click();
+    await page.getByRole("button", { name: "Перестать делиться" }).click();
+    await page.getByRole("button", { name: "Перестать", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Получить ссылку" })).toBeVisible();
+    await page.getByRole("button", { name: "Закрыть" }).click();
+    await expect(page.getByRole("list", { name: "Друзья" })).toHaveCount(0);
+    await context.close();
+  });
+});
+
 test("приглашённый без аккаунта регистрируется и получает произведение", async ({ anonymous: page }) => {
   const host = await createUser(localStack(), "e2e");
   let created: string | undefined;
@@ -120,6 +212,8 @@ test("приглашённый без аккаунта регистрирует�
 
 test("недействительное приглашение объясняет, что делать", async ({ anonymous: page, user }) => {
   expect(user.id).toBeTruthy();
-  await page.goto("/join/nothing");
-  await expect(page.getByText("Приглашение больше не действует")).toBeVisible();
+  for (const path of ["/join/nothing", "/join/collection/nothing"]) {
+    await page.goto(path);
+    await expect(page.getByText("Приглашение больше не действует")).toBeVisible();
+  }
 });

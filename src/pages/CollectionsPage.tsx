@@ -25,6 +25,7 @@ import { queries, useLibraryMutation } from "@/api/queries";
 import { CollectionGrid } from "@/components/CollectionCard";
 import { CollectionDialog } from "@/components/CollectionDialog";
 import { Cover } from "@/components/Cover";
+import { ShareCollectionDialog } from "@/components/ShareDialog";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { ConfirmDialog, Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Field";
@@ -95,7 +96,7 @@ function CollectionView({ collection: c }: { collection: Collection }) {
   const manual = c.collection_type === "manual";
   const [view, setView] = usePreference<View>("library-view", ["grid", "list"], "grid");
   const [limit, setLimit] = useState(PAGE);
-  const [mode, setMode] = useState<"edit" | "delete" | "add" | "order" | null>(null);
+  const [mode, setMode] = useState<"edit" | "delete" | "add" | "order" | "share" | null>(null);
   const close = (open: boolean) => !open && setMode(null);
   const items = useQuery({
     ...queries.entries({ p_collection: c.id, p_sort: c.sort_config.by, p_dir: c.sort_config.dir, p_limit: limit }),
@@ -123,6 +124,11 @@ function CollectionView({ collection: c }: { collection: Collection }) {
         actions={
           <>
             {manual && c.count > 0 && addButton}
+            {c.count > 0 && (
+              <Button onClick={() => setMode("share")}>
+                <Plus aria-hidden /> Позвать друзей
+              </Button>
+            )}
             <MenuRoot>
               <MenuTrigger asChild>
                 <Button size="icon" aria-label="Действия с коллекцией">
@@ -225,6 +231,7 @@ function CollectionView({ collection: c }: { collection: Collection }) {
         </>
       )}
 
+      <ShareCollectionDialog collection={c} open={mode === "share"} onOpenChange={close} />
       <CollectionDialog collection={c} open={mode === "edit"} onOpenChange={close} />
       <ConfirmDialog
         open={mode === "delete"}

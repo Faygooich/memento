@@ -54,6 +54,22 @@ for (const [scheme, width] of [
     const { data: hers } = await friends[0]!.client.rpc("share_title", { p_work_id: book });
     await friends[0]!.client.rpc("invite_friend", { p_title: hers, p_user: user.id });
     const { data: invites } = await user.client.rpc("list_invites");
+    // Коллекция: своя, которой уже поделились, и приглашение на чужую.
+    const collectionOf = async (owner: TestUser, name: string, work: string) => {
+      const { data } = await owner.client
+        .from("collections")
+        .insert({ name, collection_type: "manual", sort_config: { by: "position", dir: "asc" } })
+        .select("id")
+        .single();
+      await owner.client.rpc("add_to_collection", { p_collection_id: data!.id, p_work_id: work });
+      const { data: share } = await owner.client.rpc("share_collection", { p_collection: data!.id });
+      return { id: data!.id as string, share: share as string };
+    };
+    const shelf = await collectionOf(user, "Пересмотреть", id!);
+    await user.client.rpc("invite_to_collection", { p_share: shelf.share, p_user: friends[1]!.id });
+    const theirs = await collectionOf(friends[0]!, "Достопримечательнейшее", book!);
+    await friends[0]!.client.rpc("invite_to_collection", { p_share: theirs.share, p_user: user.id });
+    const { data: wider } = await user.client.rpc("list_collection_invites");
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
     await page.setViewportSize({ width, height: 844 });
 
@@ -86,6 +102,8 @@ for (const [scheme, width] of [
       "/library",
       "/join/nothing",
       `/join/${invites[0].invite_code}`,
+      `/join/collection/${wider[0].invite_code}`,
+      `/collections/${shelf.id}`,
       `/work/${id}`,
       "/add?q=Дюна 2021",
       "/add/manual",
@@ -109,7 +127,18 @@ for (const [scheme, width] of [
     await check("позвать друзей");
     await page.setViewportSize({ width: 320, height: 844 });
     await check("позвать друзей 320px");
-    for (const path of ["/library", `/work/${id}`, `/join/${invites[0].invite_code}`]) {
+    await page.goto(`/collections/${shelf.id}`);
+    await page.getByRole("button", { name: "Позвать друзей" }).click();
+    await expect(page.getByLabel("Ссылка-приглашение")).toBeVisible();
+    await backDialog();
+    await check("позвать на коллекцию 320px");
+    for (const path of [
+      "/library",
+      `/work/${id}`,
+      `/join/${invites[0].invite_code}`,
+      `/join/collection/${wider[0].invite_code}`,
+      `/collections/${shelf.id}`,
+    ]) {
       await page.goto(path);
       await expect(page.getByRole("heading").first()).toBeVisible();
       await page.waitForLoadState("networkidle");
