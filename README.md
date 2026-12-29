@@ -76,7 +76,7 @@ npm run functions
 - [Архитектура и безопасность](docs/ARCHITECTURE.md)
 - [Модель данных](docs/DATA_MODEL.md)
 - [Каталоги, ключи, расчёт оценок](docs/INTEGRATIONS.md)
-- [Визуальная система](docs/DESIGN_SYSTEM.md)
+- [Дизайн-код](docs/DESIGN_SYSTEM.md)
 - [Проверка](docs/TESTING.md)
 - [Выкладка](docs/DEPLOYMENT.md)
 - [Решения](docs/DECISIONS.md) и [дорожная карта](docs/ROADMAP.md)
