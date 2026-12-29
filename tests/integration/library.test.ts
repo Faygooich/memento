@@ -85,6 +85,36 @@ describe("создание", () => {
     await Promise.all([save({ id, display_title: "Ручное" }), save({ id, display_title: "Ручное" })]);
     expect((await rpc<Page>("search_library")).total).toBe(2);
   });
+  it("в списке стоит оценка связанного каталога, а не критиков и не внесённая вручную", async () => {
+    const igdb = (kind: string, score: number) => ({
+      provider: "igdb",
+      source_name: kind,
+      kind,
+      score,
+      scale_max: 100,
+    });
+    const game = await save({
+      display_title: "Ведьмак 3",
+      media_type: "game",
+      external: { provider: "igdb", external_id: "1942" },
+      ratings: [igdb("critics", 92), igdb("audience", 94)],
+    });
+    const manual = { provider: "manual", source_name: "IMDb", kind: "audience", score: 1, scale_max: 10 };
+    await user.client
+      .from("work_ratings")
+      .insert({ ...manual, work_id: game })
+      .throwOnError();
+    const book = await save({ display_title: "Самиздат", media_type: "book" });
+    await user.client
+      .from("work_ratings")
+      .insert({ ...manual, work_id: book })
+      .throwOnError();
+    const { items } = await rpc<{ items: { work_id: string; site_rating: unknown }[] }>("search_library", {});
+    expect(Object.fromEntries(items.map((i) => [i.work_id, i.site_rating]))).toEqual({
+      [game]: { provider: "igdb", score: 94, scale_max: 100 },
+      [book]: null,
+    });
+  });
   it("при ошибке не оставляет следов", async () => {
     await expect(save({ ...dune, people: [{ name: "X", role: "wizard" }] })).rejects.toThrow();
     expect((await rpc<Page>("search_library")).total).toBe(0);

@@ -79,9 +79,11 @@ function Starter({ workId }: { workId: string }) {
 function Acquaintances({ workId, share }: { workId: string; share?: Share }) {
   const toast = useToast();
   const friends = useQuery(queries.friends);
-  const call = useLibraryMutation(async (friend: Person) =>
-    inviteFriend(share?.id ?? (await shareTitle(workId, null)), friend.user_id),
-  );
+  const call = useLibraryMutation(async (friend: Person) => {
+    await inviteFriend(share?.id ?? (await shareTitle(workId, null)), friend.user_id);
+    // Здесь, а не в onSuccess: после первого приглашения содержимое окна сменяется раньше.
+    toast.success(`${nameOf(friend)}: приглашение отправлено`);
+  });
   const here = new Set([...(share?.members ?? []), ...(share?.invited ?? [])].map((p) => p.user_id));
   const others = friends.data?.filter((f) => !here.has(f.user_id)) ?? [];
   if (!others.length || here.size >= MAX_MEMBERS) return null;
@@ -98,12 +100,7 @@ function Acquaintances({ workId, share }: { workId: string; share?: Share }) {
               aria-label={`Позвать: ${nameOf(friend)}`}
               busy={call.isPending && call.variables.user_id === friend.user_id}
               disabled={call.isPending}
-              onClick={() =>
-                call.mutate(friend, {
-                  onSuccess: () => toast.success(`${nameOf(friend)}: приглашение отправлено`),
-                  onError: toast.error,
-                })
-              }
+              onClick={() => call.mutate(friend, { onError: toast.error })}
             >
               <Plus aria-hidden /> Позвать
             </Button>

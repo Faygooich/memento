@@ -12,6 +12,11 @@ export interface Opinion {
 }
 
 const tenth = (value: number) => Math.round(value * 10) / 10;
+/** Балл сайта по шкале до 10 или null, если шкалу к ней не привести. */
+export function ofTen(score: number, scaleMax: number): number | null {
+  const value = toHundred(score, scaleMax);
+  return value === null ? null : tenth(value / 10);
+}
 const mean = (values: number[]) => tenth(values.reduce((sum, v) => sum + v, 0) / values.length);
 
 /** Сводный балл критиков по шкале до 10 или null, если данных мало. */
@@ -41,8 +46,8 @@ export function compareOpinions(
   const critics = criticsOfTen(ratings);
   if (critics !== null) sites.push({ key: "critics", label: "Критики", value: critics });
   for (const r of ratings) {
-    const value = r.kind === "audience" ? toHundred(r.score, r.scale_max) : null;
-    if (value !== null) sites.push({ key: r.id, label: r.source_name, value: tenth(value / 10) });
+    const value = r.kind === "audience" ? ofTen(r.score, r.scale_max) : null;
+    if (value !== null) sites.push({ key: r.id, label: r.source_name, value });
   }
   return {
     // Сортировка устойчивая: при равенстве люди выше сайтов, а вы — выше друзей.

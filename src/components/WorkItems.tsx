@@ -1,8 +1,9 @@
 import { Plus, StickyNote } from "@/components/icons";
 import { useRef } from "react";
 import { Link, useViewTransitionState } from "react-router";
-import { MEDIA } from "@/domain/media";
-import { formatYear } from "@/domain/format";
+import { ofTen } from "@/domain/compare";
+import { MEDIA, PROVIDERS } from "@/domain/media";
+import { formatRating, formatYear } from "@/domain/format";
 import type { LibraryItem } from "@/domain/schemas";
 import { cn } from "@/lib/cn";
 import { useFriendMarks } from "@/lib/friends";
@@ -26,6 +27,25 @@ const subtitle = (item: LibraryItem) =>
   [MEDIA[item.media_type].label, item.release_year !== null && formatYear(item.release_year)]
     .filter(Boolean)
     .join(", ");
+
+/** Оценка каталога, откуда взято произведение. Тесно — укорачивается имя, а не число. */
+function SiteRating({ rating, className }: { rating: LibraryItem["site_rating"]; className?: string }) {
+  const value = rating && ofTen(rating.score, rating.scale_max);
+  if (!rating || value === null) return null;
+  const name = PROVIDERS[rating.provider] ?? rating.provider;
+  return (
+    <p
+      title={`${name}: ${formatRating(value)} из 10`}
+      className={cn(
+        "flex min-w-0 gap-1.5 text-sm text-ink-2 max-sm:gap-1 max-sm:text-xs max-sm:tracking-tight",
+        className,
+      )}
+    >
+      <span className="truncate">{name}</span>
+      <span className="font-semibold tabular-nums">{formatRating(value)}</span>
+    </p>
+  );
+}
 
 export const gridClass =
   "grid grid-cols-[repeat(auto-fill,minmax(min(10rem,28vw),1fr))] gap-x-4 gap-y-6 max-sm:gap-x-3";
@@ -63,7 +83,8 @@ function WorkCard({ item, friends, onRemoveFromCollection }: ItemProps) {
           onChange={(personal_rating) => personal.change({ personal_rating })}
         />
       </div>
-      <FriendMarks marks={friends} className="mt-1" />
+      <SiteRating rating={item.site_rating} />
+      <FriendMarks marks={friends} className="mt-1.5" />
       <WorkMenu
         item={item}
         onRemoveFromCollection={onRemoveFromCollection}
@@ -100,7 +121,12 @@ function WorkRow({ item, friends, onRemoveFromCollection }: ItemProps) {
           <StickyNote className="size-4 shrink-0 text-ink-2 max-sm:hidden" aria-label="Есть заметка" />
         )}
       </Link>
-      <FriendMarks marks={friends} className="shrink-0 max-sm:order-1 max-sm:basis-full max-sm:pl-13" />
+      {(item.site_rating || friends) && (
+        <div className="flex shrink-0 items-center gap-x-4 gap-y-1.5 max-sm:order-1 max-sm:basis-full max-sm:flex-wrap max-sm:pl-13">
+          <FriendMarks marks={friends} />
+          <SiteRating rating={item.site_rating} />
+        </div>
+      )}
       <div className="flex shrink-0 items-center">
         <StatusPicker
           compact

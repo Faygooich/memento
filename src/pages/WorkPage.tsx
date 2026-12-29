@@ -248,10 +248,13 @@ function WorkDetails({ work }: { work: Work }) {
 function NotesSection({ work }: { work: Work }) {
   const toast = useToast();
   const [draft, setDraft] = useState(work.notes);
-  const save = useLibraryMutation((notes: string) => updatePersonal(work.id, { notes }));
+  const save = useLibraryMutation(async (notes: string) => {
+    await updatePersonal(work.id, { notes });
+    // Здесь, а не в onSuccess: обновлённая карточка пересоздаёт раздел, и тот вызов мог не дойти.
+    toast.success("Заметка сохранена");
+  });
   const dirty = draft !== work.notes;
-  const submit = () =>
-    save.mutate(draft, { onSuccess: () => toast.success("Заметка сохранена"), onError: toast.error });
+  const submit = () => save.mutate(draft, { onError: toast.error });
   return (
     <Section title="Заметка">
       <Textarea

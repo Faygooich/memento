@@ -57,14 +57,18 @@ test("на произведение зовут по ссылке, а знако�
     await page.goto("/library");
     await expect(card(page, "Дюна").getByRole("list", { name: "Друзья" })).toContainText("Аня: 6");
     await expect(page.getByRole("list", { name: "Друзья" })).toHaveCount(1);
+    // Рядом и оценка каталога, откуда взят тайтл.
+    await expect(card(page, "Дюна").getByTitle("TMDB: 7,8 из 10")).toBeVisible();
 
     // Второй раз ссылка не нужна.
     await page.getByRole("button", { name: "Действия: Чернобыль" }).click();
     await page.getByRole("menuitem", { name: "Позвать друзей" }).click();
     await page.getByRole("button", { name: "Позвать: Аня" }).click();
+    await expect(page.getByText("Аня: приглашение отправлено")).toBeVisible();
     await expect(page.getByText("ещё не ответили")).toBeVisible();
     await guest.goto("/");
     await guest.getByRole("button", { name: "Принять: Чернобыль" }).click();
+    await expect(guest.getByText("«Чернобыль» теперь с друзьями")).toBeVisible();
     await expect(guest.getByRole("region", { name: "Приглашения" })).toHaveCount(0);
     await expect(card(guest, "Чернобыль", "Недавно добавленное").getByRole("list", { name: "Друзья" })).toContainText(
       "Лера: 10",

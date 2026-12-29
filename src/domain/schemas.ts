@@ -30,6 +30,8 @@ export const libraryItem = z.object({
   release_year: z.number().nullable(),
   status,
   personal_rating: z.number().nullable(),
+  /** Оценка каталога, с которым связано произведение. null — связи нет или там ещё не оценили. */
+  site_rating: z.object({ provider: z.string(), score: z.number(), scale_max: z.number() }).nullable(),
   has_notes: z.boolean(),
   genres: z.array(z.string()),
   added_at: z.string(),

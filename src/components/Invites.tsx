@@ -32,7 +32,11 @@ const needsForm = (error: unknown) =>
 function Row({ invite }: { invite: Invite }) {
   const toast = useToast();
   const navigate = useNavigate();
-  const accept = useLibraryMutation(() => joinTitle(invite.invite_code, null));
+  const accept = useLibraryMutation(async () => {
+    await joinTitle(invite.invite_code, null);
+    // Здесь, а не в onSuccess: принятое приглашение исчезает со страницы раньше.
+    toast.success(`«${invite.display_title}» теперь с друзьями`);
+  });
   const decline = useLibraryMutation(() => declineInvite(invite.title_id));
   const busy = accept.isPending || decline.isPending;
   return (
@@ -54,7 +58,6 @@ function Row({ invite }: { invite: Invite }) {
           disabled={busy}
           onClick={() =>
             accept.mutate(undefined, {
-              onSuccess: () => toast.success(`«${invite.display_title}» теперь с друзьями`),
               onError: (error) =>
                 // Цвет на этом произведении занят: выбрать другой можно на странице приглашения.
                 needsForm(error) ? navigate(`/join/${invite.invite_code}`) : toast.error(error),
