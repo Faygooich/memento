@@ -115,3 +115,41 @@ test("свой порядок и закрепление на главной", as
   await page.goto("/");
   await expect(page.getByRole("link", { name: /Очередь/ })).toBeVisible();
 });
+
+test("заготовки создают сразу несколько коллекций и не повторяются", async ({ anonymous: page, user }) => {
+  await seed(user, [
+    { display_title: "Сталкер", release_year: 1979, personal_rating: 9.5, status: "completed" },
+    { display_title: "Дюна", release_year: 2021, personal_rating: 8 },
+  ]);
+  await page.goto("/collections");
+  const dialog = page.getByRole("dialog");
+  const open = async () => {
+    await page.getByRole("button", { name: "Новая коллекция" }).click();
+    await dialog.getByRole("radio", { name: /Заготовки/ }).check();
+  };
+  await open();
+  await expect(dialog.getByLabel("Название")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Создать" }).click();
+  await expect(dialog.getByText("Отметьте хотя бы одну заготовку")).toBeVisible();
+  await dialog.getByRole("button", { name: "По годам: отметить все" }).click();
+  await dialog.getByRole("checkbox", { name: /Отличное/ }).check();
+  await dialog.getByRole("button", { name: "Создать" }).click();
+  await expect(page.getByText("Создано: 5 коллекций")).toBeVisible();
+
+  const cards = page.getByRole("main").getByRole("listitem");
+  await expect(cards).toHaveText([
+    /20 век.*1 произведение/,
+    /2000-е.*пока пустая/,
+    /2010-е.*пока пустая/,
+    /2020-е.*1 произведение/,
+    /Отличное.*1 произведение/,
+  ]);
+
+  await open();
+  await expect(dialog.getByRole("checkbox", { name: /20 век/ })).toBeDisabled();
+  await dialog.getByRole("checkbox", { name: /Завершено/ }).check();
+  await dialog.getByRole("button", { name: "Создать" }).click();
+  // Одна заготовка открывается сразу, как и обычная новая коллекция.
+  await expect(page.getByRole("heading", { level: 1, name: "Завершено" })).toBeVisible();
+  await expect(items(page, "Коллекция «Завершено»")).toHaveCount(1);
+});

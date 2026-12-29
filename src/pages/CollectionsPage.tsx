@@ -22,7 +22,7 @@ import {
   updateCollection,
 } from "@/api/library";
 import { queries, useLibraryMutation } from "@/api/queries";
-import { CollectionCard, collectionGrid } from "@/components/CollectionCard";
+import { CollectionGrid } from "@/components/CollectionCard";
 import { CollectionDialog } from "@/components/CollectionDialog";
 import { Cover } from "@/components/Cover";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -58,15 +58,11 @@ export function CollectionsPage() {
         <ErrorState error={collections.error} onRetry={collections.refetch} />
       ) : collections.data.length === 0 ? (
         <EmptyState title="Соберите первую коллекцию" actions={createButton}>
-          В ручную вы сами складываете что угодно: «Пересмотреть зимой», «Советовали друзья». Умная собирается по
-          условиям, например «игры с оценкой выше 8».
+          В свою вы складываете что угодно: «Пересмотреть зимой», «Советовали друзья». Умная собирается по условиям,
+          например «игры с оценкой выше 8». Заготовки — готовые умные: по годам, оценкам и статусам.
         </EmptyState>
       ) : (
-        <ul className={collectionGrid}>
-          {collections.data.map((c) => (
-            <CollectionCard key={c.id} collection={c} />
-          ))}
-        </ul>
+        <CollectionGrid collections={collections.data} />
       )}
       <CollectionDialog open={creating} onOpenChange={setCreating} onSaved={(id) => navigate(`/collections/${id}`)} />
     </>

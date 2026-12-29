@@ -298,6 +298,31 @@
   --shape: url("@/assets/art/chip.webp") center / 100% 100% no-repeat;
 }
 
+/* Лист альбома: оторванный кусок крафта, на который клеят снимки. Картинка края уже в пропорции 5:2,
+   поэтому утилита сама задаёт форму. Снимки лежат сверху и могут выступать за край. */
+@utility album {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 5 / 2;
+  filter: drop-shadow(1px 2px 1px rgb(22 13 6 / 0.3)) drop-shadow(2px 5px 8px rgb(22 13 6 / 0.2));
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    z-index: -1;
+    /* Светлая бумага в обеих темах: умножение оставляет от неё только зерно, цвет крафта не плывёт. */
+    background: var(--kraft) url("@/assets/art/paper.webp");
+    background-blend-mode: multiply;
+    mask: url("@/assets/art/sheet.webp") center / 100% 100% no-repeat;
+    transition: background-color 0.25s ease-out;
+  }
+  @media (hover: hover) {
+    :is(a:hover, a:focus-visible) &::before {
+      background-color: var(--kraft-hover);
+    }
+  }
+}
+
 /* Бумажная полоска с рваными краями: кнопки и уведомления. Цвет — переменная --strip. */
 @utility strip {
   position: relative;

@@ -11,6 +11,7 @@ export const formatCount = (value: number) => integer.format(value);
 export const countOf = (count: number, forms: readonly [string, string, string]) =>
   `${formatCount(count)} ${plural(count, forms)}`;
 export const WORKS = ["произведение", "произведения", "произведений"] as const;
+export const COLLECTIONS = ["коллекция", "коллекции", "коллекций"] as const;
 
 /** 8.5 → «8,5»; 8 → «8». */
 export const formatRating = (value: number) => String(value).replace(".", ",");

@@ -463,6 +463,10 @@ for name, mask in [
 h = w = 320
 mask = tear(h, w, 9, 143, 0.75)[0]
 save("chip.webp", np.dstack([np.ones((h, w, 3)), mask]), 90)
+# Лист альбома под снимками коллекции: сразу в пропорции карточки 5:2, чтобы клочок не тянуть.
+h, w = 384, 960
+mask = tear(h, w, 10, 144, 0.85)[0]
+save("sheet.webp", np.dstack([np.ones((h, w, 3)), mask]), 90)
 # Черта карандашом на полях: два прохода, нажим гуляет, грифель крошится о бумагу.
 h, w = 560, 48
 y, x = np.mgrid[:h, :w].astype(float)
