@@ -79,7 +79,7 @@ export function RatingPicker({ value, onChange, context, compact, className }: P
       <PopoverContent aria-label={`Оценка «${context}»`} className="w-72">
         <div onKeyDown={gridKeys(COLUMNS)} className="grid grid-cols-5 gap-x-2 gap-y-1.5">
           {wholes.map(cell)}
-          <p className="col-span-5 mt-2 font-headline text-lg leading-tight">Точнее, с половинкой</p>
+          <p className="col-span-5 mt-2 font-semibold">Точнее, с половинкой</p>
           {halves.map(cell)}
         </div>
         {value !== null && (

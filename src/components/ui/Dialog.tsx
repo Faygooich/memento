@@ -51,7 +51,7 @@ export function Dialog({ open, onOpenChange, title, description, wide, children 
         >
           <header className="flex items-start justify-between gap-4 px-5 pt-5 pb-3">
             <div>
-              <Modal.Title className="font-headline text-heading">{title}</Modal.Title>
+              <Modal.Title className="font-display text-heading uppercase">{title}</Modal.Title>
               {description && <Modal.Description className="mt-1 text-sm text-ink-2">{description}</Modal.Description>}
             </div>
             <Modal.Close asChild>
@@ -118,7 +118,7 @@ export function ConfirmDialog({
       <Alert.Portal>
         <Alert.Overlay className={overlay} />
         <Alert.Content {...returnFocus} className={cn(panel, "gap-3 p-5 sm:w-[min(28rem,94vw)]")}>
-          <Alert.Title className="font-headline text-heading">{title}</Alert.Title>
+          <Alert.Title className="font-display text-heading uppercase">{title}</Alert.Title>
           <Alert.Description className="text-ink-2">{description}</Alert.Description>
           {children}
           {error && (

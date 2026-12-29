@@ -39,7 +39,7 @@ function Account() {
   if (profile.isError) return <ErrorState error={profile.error} onRetry={profile.refetch} />;
   return (
     <section>
-      <h2 className="mb-3 font-headline text-heading">Аккаунт</h2>
+      <h2 className="mb-3 font-display text-heading uppercase">Аккаунт</h2>
       <p className="mb-4 text-ink-2">{session?.user.email}</p>
       <ProfileForm key={profile.data.display_name} initial={profile.data.display_name} userId={session!.user.id} />
       <PasswordForm />

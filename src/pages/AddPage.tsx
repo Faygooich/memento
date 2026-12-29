@@ -213,7 +213,7 @@ function NewWorkForm({ source, initial }: { source: Metadata | null; initial: Wo
         <WorkFormFields values={values} errors={errors} onChange={(patch) => setValues((v) => ({ ...v, ...patch }))} />
       </div>
       <aside className="flex flex-col gap-4 clipping p-2">
-        <h2 className="font-headline text-heading">Моё</h2>
+        <h2 className="font-display text-heading uppercase">Моё</h2>
         <StatusPicker
           value={personal.status}
           context={values.display_title || MEDIA[values.media_type].label}

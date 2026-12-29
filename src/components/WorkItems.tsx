@@ -124,7 +124,7 @@ function AddCard() {
   return (
     <li
       data-add
-      className="@container relative coupon flex aspect-2/3 min-w-0 flex-col items-center justify-between paste-on chip p-[10%] text-center [--tilt:0deg] has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-accent"
+      className="@container relative coupon flex aspect-2/3 min-w-0 flex-col items-center justify-between paste-on chip p-[10%] text-center has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-accent"
     >
       <Link
         to="/add"
@@ -142,7 +142,7 @@ function AddCard() {
 function AddRow() {
   return (
     <li data-add className="flex items-center gap-3 border-b border-line py-2">
-      <Link to="/add" viewTransition className="paste-on flex min-w-0 flex-1 items-center gap-3 [--tilt:0deg]">
+      <Link to="/add" viewTransition className="paste-on flex min-w-0 flex-1 items-center gap-3">
         <span className="coupon grid aspect-2/3 w-10 shrink-0 place-items-center [--coupon-edge:10px]">
           <Plus className="size-5 text-(--coupon-ink)" aria-hidden />
         </span>

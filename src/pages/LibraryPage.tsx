@@ -193,10 +193,7 @@ function CheckList({
   return (
     <div className="-m-1.5 max-h-72 overflow-x-hidden overflow-y-auto px-1">
       {options.map((o) => (
-        <label
-          key={o.value}
-          className="paste-on flex min-h-10 cursor-pointer items-center gap-3 rounded-control px-2 [--tilt:0deg]"
-        >
+        <label key={o.value} className="paste-on flex min-h-10 cursor-pointer items-center gap-3 rounded-control px-2">
           <input
             type="checkbox"
             className="tick"

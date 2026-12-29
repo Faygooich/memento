@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 
 const surface = "clipping menu-motion z-50 text-ink focus:outline-none";
 const item =
-  "paste-on flex min-h-10 items-center gap-2.5 rounded-control px-2.5 outline-none select-none [--tilt:0deg] " +
+  "paste-on flex min-h-10 items-center gap-2.5 rounded-control px-2.5 outline-none select-none " +
   "data-disabled:opacity-50 [&_.icon]:size-4";
 
 export const MenuRoot = Menu.Root;

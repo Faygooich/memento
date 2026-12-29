@@ -23,7 +23,7 @@ export function CollectionCard({ collection: c }: { collection: Collection }) {
             />
           ))}
         </span>
-        <span className="mt-2.5 flex items-start gap-2 font-headline text-2xl leading-tight group-hover:text-accent">
+        <span className="mt-2.5 flex items-start gap-2 text-lg leading-snug font-semibold group-hover:text-accent">
           <span className="min-w-0 break-words">{c.name}</span>
           {c.is_pinned && <Pin className="mt-1 size-4 shrink-0 text-ink-2" aria-label="Закреплена" />}
         </span>

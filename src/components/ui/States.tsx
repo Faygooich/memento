@@ -64,9 +64,9 @@ export function PageHeader({ title, meta, actions }: { title: ReactNode; meta?: 
 
 export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="mt-10 border-t-3 border-double border-line-strong pt-3">
+    <section className="mt-10 cut-line pt-5">
       <div className="mb-3 flex min-h-9 flex-wrap items-center justify-between gap-3">
-        <h2 className="font-headline text-heading">{title}</h2>
+        <h2 className="font-display text-heading uppercase">{title}</h2>
         {action}
       </div>
       {children}

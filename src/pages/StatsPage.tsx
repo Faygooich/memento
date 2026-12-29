@@ -121,9 +121,9 @@ function Chart({
   children: React.ReactNode;
 }) {
   return (
-    <section className="min-w-0 border-t-3 border-double border-line-strong pt-3">
+    <section className="min-w-0 cut-line pt-5">
       <div className="mb-4 flex min-h-9 flex-wrap items-center justify-between gap-3">
-        <h2 className="font-headline text-heading">{title}</h2>
+        <h2 className="font-display text-heading uppercase">{title}</h2>
         {action}
       </div>
       {children}
@@ -141,12 +141,12 @@ function BarList({ rows }: { rows: { label: string; value: number; to: string }[
         <li key={r.label}>
           <Link
             to={r.to}
-            className="group paste-on grid min-h-9 grid-cols-[8.5rem_1fr] items-center gap-3 rounded-control [--tilt:0deg]"
+            className="group paste-on grid min-h-9 grid-cols-[8.5rem_1fr] items-center gap-3 rounded-control"
           >
-            <span className="truncate pl-1" title={r.label}>
+            <span className="truncate pl-2" title={r.label}>
               {r.label}
             </span>
-            <span className="flex items-center gap-2 pr-1">
+            <span className="flex items-center gap-2 pr-2">
               <span
                 aria-hidden
                 className="h-4 inked animate-ink-right bg-accent"

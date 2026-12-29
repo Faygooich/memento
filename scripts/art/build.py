@@ -448,10 +448,17 @@ edge = 30 + 7 * noise(1, w, 2.4, 131)[0] + 1.6 * noise(1, w, 0.9, 132)[0]
 y = np.mgrid[:h, :w][0]
 mask = smooth(edge[None] - y, -0.8, 0.8)
 save("torn-edge.webp", np.dstack([np.ones((h, w, 3)), mask]), 90)
-# Кнопка-полоска: рваные короткие стороны, почти ровные длинные.
-h, w = 132, 640
-mask = tear(h, w, 5, 141, 0.55, "tb")[0] * tear(h, w, 9, 142, 0.9, "lr")[0]
-save("strip.webp", np.dstack([np.ones((h, w, 3)), mask]), 90)
+# Полоска под кнопкой: рваные концы и середина, которая повторяется. Ширина у кнопок любая,
+# поэтому картинка не тянется, а собирается из трёх кусков в родном размере (44 px высоты = 88 px).
+h, w, end = 88, 640, 32
+body = tear(h, w, 4, 141, 0.6, "tb")[0]  # шум периодический, стык не виден
+ends = tear(h, w, 9, 142, 0.9, "lr")[0]
+for name, mask in [
+    ("strip.webp", body),
+    ("strip-left.webp", body[:, -end:] * ends[:, :end]),
+    ("strip-right.webp", body[:, :end] * ends[:, -end:]),
+]:
+    save(name, np.dstack([np.ones((*mask.shape, 3)), mask]), 90)
 # Клочок для квадратных и высоких кнопок: полоску на них растянуло бы по вертикали.
 h = w = 320
 mask = tear(h, w, 9, 143, 0.75)[0]

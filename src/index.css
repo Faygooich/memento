@@ -1,6 +1,5 @@
 @import "tailwindcss";
 @import "@fontsource-variable/golos-text";
-@import "@fontsource/oranienbaum";
 
 @font-face {
   font-family: "MeMento Poster";
@@ -35,6 +34,11 @@
   --tag: url("@/assets/art/tag.webp");
   --tag-on: url("@/assets/art/tag-on.webp");
   --field-on: url("@/assets/art/field-on.webp");
+  /* Полоска бумаги из трёх кусков: концы по 16 px и повторяющаяся середина. Не тянется, поэтому края чёткие. */
+  --torn:
+    url("@/assets/art/strip-left.webp") 0 0 / 16px 100% no-repeat,
+    url("@/assets/art/strip-right.webp") 100% 0 / 16px 100% no-repeat,
+    url("@/assets/art/strip.webp") 0 0 / 320px 100% repeat-x content-box;
   --coupon: url("@/assets/art/coupon.webp");
   --coupon-ink: #4a3524;
   --stain: 0.55;
@@ -109,7 +113,6 @@
 @theme inline {
   --font-sans: "Golos Text Variable", system-ui, sans-serif;
   --font-display: "MeMento Poster", "Golos Text Variable", sans-serif;
-  --font-headline: "Oranienbaum", Georgia, serif;
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
@@ -130,7 +133,7 @@
   --radius-control: 2px;
   --text-display: clamp(3rem, 2.2rem + 3.4vw, 5rem);
   --text-display--line-height: 0.88;
-  --text-heading: 1.875rem;
+  --text-heading: 2.125rem;
   --ease-settle: cubic-bezier(0.22, 1.25, 0.36, 1);
   --animate-land: land 0.6s var(--ease-settle) backwards;
   --animate-rise: rise 0.32s ease-out backwards;
@@ -139,7 +142,7 @@
   --animate-drying: drying 1.4s ease-in-out infinite alternate;
   --animate-ink-right: ink-right 0.6s cubic-bezier(0.3, 0.7, 0.2, 1) backwards;
   --animate-ink-up: ink-up 0.5s cubic-bezier(0.3, 0.7, 0.2, 1) backwards;
-  --text-heading--line-height: 1.1;
+  --text-heading--line-height: 1;
 }
 
 @layer base {
@@ -245,7 +248,7 @@
 
 /* Квадратный клочок вместо полоски: для strip и paste-on на квадратных и высоких кнопках. */
 @utility chip {
-  --shape: url("@/assets/art/chip.webp");
+  --shape: url("@/assets/art/chip.webp") center / 100% 100% no-repeat;
 }
 
 /* Бумажная полоска с рваными краями: кнопки и уведомления. Цвет — переменная --strip. */
@@ -258,7 +261,8 @@
     inset: -1px -3px;
     z-index: -1;
     background: var(--strip);
-    mask: var(--shape, url("@/assets/art/strip.webp")) center / 100% 100% no-repeat;
+    padding: 0 15px;
+    mask: var(--shape, var(--torn));
     transition: background-color 0.15s;
   }
 }
@@ -273,9 +277,9 @@
     inset: 1px -3px;
     z-index: -1;
     background: var(--kraft);
-    mask: var(--shape, url("@/assets/art/strip.webp")) center / 100% 100% no-repeat;
+    padding: 0 15px;
+    mask: var(--shape, var(--torn));
     opacity: 0;
-    transform: rotate(var(--tilt, -1.2deg));
     transition: opacity 0.25s ease-out;
   }
   /* Пункт меню под курсором или стрелками и кнопка, чьё меню открыто. */
@@ -325,6 +329,12 @@
       border-image-source: var(--field-on);
     }
   }
+}
+
+/* Линия над разделом: тот же пунктир, что у купона. */
+@utility cut-line {
+  border-top: 1px solid transparent;
+  border-image: var(--coupon) 40 / 20px 0 0 round;
 }
 
 /* Купон из газеты: пунктир «вырезать здесь». Место, куда ляжет новая карточка. */
@@ -682,6 +692,10 @@
   .slip {
     border-image: none;
     border-color: ButtonText;
+  }
+  .cut-line {
+    border-top: 2px dashed CanvasText;
+    border-image: none;
   }
   .coupon::after {
     border: 2px dashed ButtonText;
