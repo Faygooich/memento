@@ -46,5 +46,9 @@ export const PHOTOS = [
     author: "Leifheit International USA",
     page: "https://www.flickr.com/photos/mediacenterleifheitusa/6880646611",
   },
-  { title: "DSCF6603", author: "Emmanuel Gilloz", page: "https://www.flickr.com/photos/watsdesign/5878076189" },
+  {
+    title: "Jockey Wheels - old and new",
+    author: "Jason Rogers",
+    page: "https://www.flickr.com/photos/restlessglobetrotter/449362499",
+  },
 ];

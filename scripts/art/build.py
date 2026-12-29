@@ -535,6 +535,14 @@ def cartoon(gray, spot, at):
     return gray * (1 - inside) + tone * inside, spot * (1 - inside) + (1 - mask) * inside
 
 
+def brass(gray, spot, at):
+    """Чёрный ролик красим под латунь, стальную втулку оставляем бумажной: издали она читается как отверстие."""
+    (cx, cy), (edge, _) = at([[713, 256], [801, 256]])
+    y, x = np.mgrid[: gray.shape[0], : gray.shape[1]]
+    body = smooth(np.hypot(x - cx, y - cy), edge - cx - 3, edge - cx + 3)
+    return np.clip(gray + 0.42 * body, 0, 1), body
+
+
 def manga():
     """Разворот манги: косые кадры из наших же снимков и линии скорости."""
     h, w = 300, SIDE
@@ -588,6 +596,8 @@ ICONS = {
     ),
     "suitcase": thing("suitcase", RED, 0.7, 0.14, lift=0.6),
     "scale": thing("scale", RED, 0.85, 0.3),
+    # Контур крупнее настоящего: восемь зубьев вырезаны ножницами внутри снимка, мелкие в 32 px сливались.
+    "gear": thing("gear", SAFFRON, 0.6, screen=brass),
     # «Любая категория»: всё сразу, одной кучкой.
     "heap": group(
         (thing("popcorn", RED, 0.45, 0.3, lift=0.75, warm=True), 215, 215, -10, 0.86),

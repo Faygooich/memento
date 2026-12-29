@@ -9,7 +9,7 @@
 | `coffee.png` | Rachel Michetti, Pikolo Espresso Bar | CC0 |
 | `cat.jpg` | [Screaming Bertha, «cat face on»](https://www.flickr.com/photos/46785529@N00/422908475) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | `cat-asleep.jpg` | [baronsquirrel, «Festas sleeping»](https://www.flickr.com/photos/baronsquirrel/99257755) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `icons/*.jpg` | 12 снимков, авторы перечислены в `objects.json` | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| `icons/*.jpg` | 13 снимков, авторы перечислены в `objects.json` | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | `rocket.jpg` | SpaceX | общественное достояние |
 | `hubble_deep_field.jpg` | NASA, телескоп «Хаббл» | общественное достояние |
 

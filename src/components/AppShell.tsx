@@ -1,4 +1,4 @@
-import { Scale, Suitcase, Cottage, Books, Plus, Settings } from "@/components/icons";
+import { Scale, Suitcase, Cottage, Books, Plus, Gear } from "@/components/icons";
 import logo from "@/assets/art/logo.webp";
 import { Suspense } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration } from "react-router";
@@ -72,7 +72,7 @@ export function AppShell() {
           </nav>
           <div className="ml-auto flex items-center gap-1.5">
             <ButtonLink to="/settings" variant="ghost" size="icon" aria-label="Настройки">
-              <Settings className="size-6!" aria-hidden />
+              <Gear className="size-8!" aria-hidden />
             </ButtonLink>
           </div>
         </div>
