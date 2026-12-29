@@ -21,7 +21,11 @@ export function Logo({ className = "h-12 w-auto" }: { className?: string }) {
 }
 
 const desktopLink = ({ isActive }: { isActive: boolean }) =>
-  cn("paste-on rounded-control px-2 py-2 font-medium lg:px-3 transition-colors", isActive ? "text-accent" : "text-ink");
+  cn(
+    // На планшете в строку не помещается: значок встаёт над подписью.
+    "paste-on flex items-center rounded-control px-2 py-1 font-medium transition-colors max-lg:flex-col max-lg:text-xs lg:gap-2 lg:px-3",
+    isActive ? "text-accent" : "text-ink",
+  );
 const mobileLink = ({ isActive }: { isActive: boolean }) =>
   cn(
     "paste-on chip flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium transition-colors [&_.icon]:transition-[scale] [&_.icon]:duration-150 active:[&_.icon]:scale-85",
@@ -60,9 +64,9 @@ export function AppShell() {
             <Logo />
           </Link>
           <nav aria-label="Разделы" className="hidden gap-1 md:flex">
-            {NAV.map(({ to, label }) => (
+            {NAV.map(({ to, label, icon: Icon }) => (
               <NavLink key={to} to={to} viewTransition end={to === "/"} className={desktopLink}>
-                {label}
+                <Icon className="size-8" aria-hidden /> {label}
               </NavLink>
             ))}
           </nav>
