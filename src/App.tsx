@@ -13,7 +13,9 @@ function Protected() {
   if (loading) return <Loading className="px-6" />;
   if (!session) {
     const next = location.pathname + location.search;
-    return <Navigate to={next === "/" ? "/login" : `/login?${new URLSearchParams({ next })}`} replace />;
+    // По приглашению приходят те, у кого аккаунта ещё нет.
+    const page = next.startsWith("/join/") ? "/signup" : "/login";
+    return <Navigate to={next === "/" ? page : `${page}?${new URLSearchParams({ next })}`} replace />;
   }
   if (recovering) return <Navigate to="/reset" replace />;
   return <AppShell />;
@@ -49,6 +51,14 @@ export const router = createBrowserRouter(
               children: [
                 { path: "/", element: <HomePage /> },
                 { path: "/library", element: <LibraryPage /> },
+                {
+                  path: "/library/shared",
+                  lazy: async () => ({ Component: (await import("@/pages/SharedPage")).SharedPage }),
+                },
+                {
+                  path: "/join/:code",
+                  lazy: async () => ({ Component: (await import("@/pages/JoinPage")).JoinPage }),
+                },
                 { path: "/add", lazy: async () => ({ Component: (await import("@/pages/AddPage")).AddPage }) },
                 {
                   path: "/add/manual",

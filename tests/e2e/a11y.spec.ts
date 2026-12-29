@@ -1,5 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
+import { createUser, localStack, removeUser, type TestUser } from "../helpers.ts";
 import { expect, seed, test } from "./fixtures.ts";
+
+const guests: TestUser[] = [];
+test.afterEach(async () => {
+  for (const friend of guests.splice(0)) await removeUser(localStack(), friend);
+});
 
 for (const [scheme, width] of [
   ["light", 1280],
@@ -24,6 +30,26 @@ for (const [scheme, width] of [
       sort_config: { by: "title", dir: "asc" },
       rules: { match: "all", conditions: [{ field: "status", op: "in", value: ["completed"] }] },
     });
+    // Полная компания: восемь столбцов и все цвета, кроме двух.
+    const colors = ["ochre", "mustard", "grass", "pine", "sea", "sky", "ink"];
+    const friends = await Promise.all(colors.map(() => createUser(localStack(), "e2e")));
+    guests.push(...friends);
+    await user.client.rpc("create_company", { p_title: "Киноночи", p_name: "Лера", p_color: "rose" });
+    const { data: companies } = await user.client.rpc("list_companies");
+    for (const [i, friend] of friends.entries()) {
+      await seed(friend, [
+        {
+          display_title: "Доктор Стрейнджлав, или Как я научился не волноваться и полюбил атомную бомбу",
+          release_year: 1964,
+          personal_rating: i + 2.5,
+        },
+      ]);
+      await friend.client.rpc("join_company", {
+        p_code: companies[0].invite_code,
+        p_name: i ? `Друг ${i}` : "Константинопольский",
+        p_color: colors[i],
+      });
+    }
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
     await page.setViewportSize({ width, height: 844 });
 
@@ -45,9 +71,17 @@ for (const [scheme, width] of [
         )
         .toBeLessThanOrEqual(0);
     };
+    // Лист диалога — картинка, и axe меряет текст по затемнению за окном. Подкладываем цвет той же бумаги.
+    const backDialog = async () => {
+      await page.addStyleTag({ content: "[role=dialog] { background: var(--surface) !important }" });
+      // Стиль действует не сразу: без ожидания axe иногда успевал измерить прозрачный лист.
+      await expect(page.getByRole("dialog")).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    };
     for (const path of [
       "/",
       "/library",
+      "/library/shared",
+      "/join/nothing",
       `/work/${id}`,
       "/add?q=Дюна 2021",
       "/add/manual",
@@ -61,6 +95,16 @@ for (const [scheme, width] of [
       await page.waitForLoadState("networkidle");
       await check(path);
     }
+    await page.goto("/library/shared");
+    await page.getByRole("button", { name: "Люди", exact: true }).click();
+    await backDialog();
+    await check("люди");
+    for (const tight of [320, 768, 1024]) {
+      await page.setViewportSize({ width: tight, height: 844 });
+      await page.goto("/library/shared");
+      await expect(page.getByRole("row", { name: /Стрейнджлав/ })).toBeVisible();
+      await check(`общая таблица ${tight}px`);
+    }
     // Самая тесная шапка: разделы уже наверху, а места ещё мало.
     await page.setViewportSize({ width: 768, height: 844 });
     await page.goto("/settings");
@@ -71,8 +115,7 @@ for (const [scheme, width] of [
     await page.goto("/collections");
     await page.getByRole("button", { name: "Новая коллекция" }).click();
     await page.getByRole("radio", { name: /Умная/ }).check();
-    // Лист диалога — картинка, и axe меряет текст по затемнению за окном. Подкладываем цвет той же бумаги.
-    await page.addStyleTag({ content: "[role=dialog] { background: var(--surface) !important }" });
+    await backDialog();
     await check("конструктор");
   });
 }

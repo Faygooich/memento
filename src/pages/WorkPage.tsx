@@ -12,7 +12,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { queries, useKnownItem, useLibraryMutation } from "@/api/queries";
-import { applyMetadata, updatePersonal, updateWork } from "@/api/library";
+import { applyMetadata, setPrivate, updatePersonal, updateWork } from "@/api/library";
 import { getMetadata } from "@/api/catalog";
 import { Cover } from "@/components/Cover";
 import { RatingPicker } from "@/components/RatingPicker";
@@ -138,6 +138,8 @@ function WorkDetails({ work }: { work: Work }) {
   const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
   const close = (open: boolean) => !open && setDialog(null);
   const source = work.external_ids[0];
+  const hide = useLibraryMutation((isPrivate: boolean) => setPrivate(work.id, isPrivate));
+  const companies = useQuery(queries.companies);
   const refresh = useLibraryMutation(async () =>
     applyMetadata(work.id, await getMetadata(source!.provider, source!.external_id)),
   );
@@ -177,6 +179,19 @@ function WorkDetails({ work }: { work: Work }) {
             <MenuItem onSelect={() => navigate(`/work/${work.id}/match`)}>
               <Replace aria-hidden /> {source ? "Выбрать другое совпадение" : "Привязать к каталогу"}
             </MenuItem>
+            {(work.is_private || (companies.data?.length ?? 0) > 0) && (
+              <MenuItem
+                disabled={hide.isPending}
+                onSelect={() =>
+                  hide.mutate(!work.is_private, {
+                    onSuccess: () => toast.success(work.is_private ? "Друзья снова видят" : "Скрыто от друзей"),
+                    onError: toast.error,
+                  })
+                }
+              >
+                <Lock aria-hidden /> {work.is_private ? "Показать друзьям" : "Скрыть от друзей"}
+              </MenuItem>
+            )}
             <MenuSeparator />
             <MenuItem danger onSelect={() => setDialog("delete")}>
               <Trash2 aria-hidden /> Удалить из библиотеки
@@ -186,6 +201,11 @@ function WorkDetails({ work }: { work: Work }) {
       </header>
 
       <p className="mt-3">{facts(work).join(" · ")}</p>
+      {work.is_private && (
+        <p className="mt-2 flex items-center gap-2 text-ink-2">
+          <Lock className="size-4" aria-hidden /> Скрыто от друзей
+        </p>
+      )}
       {work.genres.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Жанры">
           {work.genres.map((genre) => (

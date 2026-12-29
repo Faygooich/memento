@@ -5,8 +5,11 @@ import { MEDIA } from "@/domain/media";
 import { formatYear } from "@/domain/format";
 import type { LibraryItem } from "@/domain/schemas";
 import { cn } from "@/lib/cn";
+import { useFriendMarks } from "@/lib/friends";
 import { useSettlingList } from "@/lib/motion";
+import type { FriendMark } from "@/domain/people";
 import { Cover } from "./Cover";
+import { FriendMarks } from "./People";
 import { RatingPicker } from "./RatingPicker";
 import { StatusPicker } from "./StatusPicker";
 import { usePersonalFields, WorkMenu } from "./WorkActions";
@@ -15,6 +18,7 @@ export type View = "grid" | "list";
 
 interface ItemProps {
   item: LibraryItem;
+  friends?: FriendMark[];
   onRemoveFromCollection?: () => void;
 }
 
@@ -26,7 +30,7 @@ const subtitle = (item: LibraryItem) =>
 export const gridClass =
   "grid grid-cols-[repeat(auto-fill,minmax(min(10rem,28vw),1fr))] gap-x-4 gap-y-6 max-sm:gap-x-3";
 
-function WorkCard({ item, onRemoveFromCollection }: ItemProps) {
+function WorkCard({ item, friends, onRemoveFromCollection }: ItemProps) {
   const personal = usePersonalFields(item.work_id, item);
   const href = `/work/${item.work_id}`;
   const morph = useViewTransitionState(href);
@@ -59,6 +63,7 @@ function WorkCard({ item, onRemoveFromCollection }: ItemProps) {
           onChange={(personal_rating) => personal.change({ personal_rating })}
         />
       </div>
+      <FriendMarks marks={friends} className="mt-1" />
       <WorkMenu
         item={item}
         onRemoveFromCollection={onRemoveFromCollection}
@@ -68,7 +73,7 @@ function WorkCard({ item, onRemoveFromCollection }: ItemProps) {
   );
 }
 
-function WorkRow({ item, onRemoveFromCollection }: ItemProps) {
+function WorkRow({ item, friends, onRemoveFromCollection }: ItemProps) {
   const personal = usePersonalFields(item.work_id, item);
   const href = `/work/${item.work_id}`;
   const morph = useViewTransitionState(href);
@@ -95,6 +100,7 @@ function WorkRow({ item, onRemoveFromCollection }: ItemProps) {
           <StickyNote className="size-4 shrink-0 text-ink-2 max-sm:hidden" aria-label="Есть заметка" />
         )}
       </Link>
+      <FriendMarks marks={friends} className="shrink-0 max-sm:hidden" />
       <div className="flex shrink-0 items-center">
         <StatusPicker
           compact
@@ -166,6 +172,7 @@ interface ListProps {
 export function WorkItems({ items, view, label, stale, onRemoveFromCollection, addable }: ListProps) {
   const Item = view === "grid" ? WorkCard : WorkRow;
   const list = useRef<HTMLUListElement>(null);
+  const friends = useFriendMarks(items.map((item) => item.work_id));
   useSettlingList(list, items, view === "grid" ? "cards" : "rows");
   return (
     <ul
@@ -179,6 +186,7 @@ export function WorkItems({ items, view, label, stale, onRemoveFromCollection, a
         <Item
           key={item.work_id}
           item={item}
+          friends={friends[item.work_id]}
           onRemoveFromCollection={onRemoveFromCollection && (() => onRemoveFromCollection(item.work_id))}
         />
       ))}

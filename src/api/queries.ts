@@ -1,6 +1,8 @@
 import { keepPreviousData, QueryClient, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import * as api from "./library";
 import * as catalog from "./catalog";
+import * as company from "./company";
+import type { TableFilters } from "@/domain/table-filters";
 import type { LibraryFilters } from "@/domain/filters";
 import type { MediaType } from "@/domain/media";
 import type { LibraryItem } from "@/domain/schemas";
@@ -39,6 +41,31 @@ export const queries = {
     queryOptions({ queryKey: [LIBRARY, "linked", ids], queryFn: () => api.findLinked(ids), enabled: ids.length > 0 }),
   collections: queryOptions({ queryKey: [LIBRARY, "collections"], queryFn: api.getCollections }),
   stats: queryOptions({ queryKey: [LIBRARY, "stats"], queryFn: api.getStats }),
+  // Друзья меняют своё без нашего участия, поэтому при возвращении на вкладку данные обновляются.
+  companies: queryOptions({ queryKey: [LIBRARY, "companies"], queryFn: company.getCompanies }),
+  invite: (code: string) =>
+    queryOptions({ queryKey: [LIBRARY, "invite", code], queryFn: () => company.previewCompany(code) }),
+  table: (id: string, filters: TableFilters) =>
+    queryOptions({
+      queryKey: [LIBRARY, "table", id, filters],
+      queryFn: () => company.getTable(id, filters),
+      // Чужая таблица на месте прежней сбила бы с толку: старое остаётся только внутри одной компании.
+      placeholderData: (previous, query) => (query?.queryKey[2] === id ? previous : undefined),
+      refetchOnWindowFocus: true,
+    }),
+  people: (id: string) =>
+    queryOptions({
+      queryKey: [LIBRARY, "people", id],
+      queryFn: () => company.getPeople(id),
+      refetchOnWindowFocus: true,
+    }),
+  friendMarks: (ids: string[]) =>
+    queryOptions({
+      queryKey: [LIBRARY, "friend-marks", ids],
+      queryFn: () => company.getFriendMarks(ids),
+      enabled: ids.length > 0,
+      refetchOnWindowFocus: true,
+    }),
   profile: queryOptions({ queryKey: ["profile"], queryFn: api.getProfile }),
 
   catalogSearch: (query: string, type: MediaType | null) =>

@@ -145,6 +145,53 @@
   --text-heading--line-height: 1;
 }
 
+/* Цветная бумага людей: --person — клочок, --on-person — чернила на нём. Одна на обе темы, потому что цвет
+   человека — его примета. Любые два различимы и при дальтонизме, текст читается; замеры — docs/DESIGN_SYSTEM.md. */
+[data-person] {
+  --person: var(--surface-2);
+  --on-person: var(--ink);
+}
+[data-person="rose"] {
+  --person: #f0a3b1;
+  --on-person: #21160e;
+}
+[data-person="ochre"] {
+  --person: #8a6508;
+  --on-person: #fff8ec;
+}
+[data-person="mustard"] {
+  --person: #d9bf45;
+  --on-person: #21160e;
+}
+[data-person="grass"] {
+  --person: #62a352;
+  --on-person: #21160e;
+}
+[data-person="pine"] {
+  --person: #1d4f17;
+  --on-person: #fff8ec;
+}
+[data-person="sea"] {
+  --person: #1a7b8f;
+  --on-person: #fff8ec;
+}
+[data-person="sky"] {
+  --person: #6bcde4;
+  --on-person: #21160e;
+}
+[data-person="ink"] {
+  --person: #244690;
+  --on-person: #fff8ec;
+}
+[data-person="lilac"] {
+  --person: #a58fe8;
+  --on-person: #21160e;
+}
+[data-person="plum"] {
+  --person: #85285f;
+  --on-person: #fff8ec;
+}
+
 @layer base {
   html {
     background: var(--bg);

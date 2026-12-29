@@ -6,6 +6,7 @@ import { useLibraryMutation } from "@/api/queries";
 import { countOf, formatDate, formatRating } from "@/domain/format";
 import type { Work, WorkRating } from "@/domain/schemas";
 import { COMPATIBLE_SCALES, MIN_CRITIC_REVIEWS, summarizeCritics } from "@shared/ratings.ts";
+import { ComparisonChart } from "./ComparisonChart";
 import { Button } from "./ui/Button";
 import { Dialog } from "./ui/Dialog";
 import { Field, Input, Select } from "./ui/Field";
@@ -31,6 +32,7 @@ export function RatingsSection({ work }: { work: Work }) {
         </Button>
       }
     >
+      <ComparisonChart work={work} />
       {summary ? (
         <p className="mb-4 flex items-baseline gap-3">
           <span className="font-display text-7xl leading-none text-accent">{summary.score}</span>

@@ -1,10 +1,10 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
+import { nextQuery, safeNext } from "@/domain/navigation";
 import poster from "@/assets/art/poster.webp";
 import { Logo } from "@/components/AppShell";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
-import { safeNext } from "@/domain/navigation";
 import { useAuth } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
 import { siteUrl, supabase } from "@/lib/supabase";
@@ -117,7 +117,7 @@ export function LoginPage() {
       footer={
         <>
           <p>
-            Ещё нет аккаунта? <Link to="/signup">Зарегистрироваться</Link>
+            Ещё нет аккаунта? <Link to={`/signup${nextQuery(params.get("next"))}`}>Зарегистрироваться</Link>
           </p>
           <p>
             <Link to="/forgot">Забыли пароль?</Link>
@@ -138,6 +138,11 @@ export function LoginPage() {
 
 export function SignupPage() {
   const { session } = useAuth();
+  const [params] = useSearchParams();
+  // Новичка встречает «Главная», а приглашённого — его приглашение.
+  const wanted = safeNext(params.get("next"));
+  const invited = wanted.startsWith("/join/");
+  const next = invited ? wanted : "/";
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -145,21 +150,24 @@ export function SignupPage() {
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: { data: { display_name: name.trim() }, emailRedirectTo: siteUrl },
+      options: { data: { display_name: name.trim() }, emailRedirectTo: siteUrl + next.slice(1) },
     });
     if (error) throw error;
     if (!data.session) return "Мы отправили письмо. Откройте ссылку из него, чтобы подтвердить почту.";
   });
-  if (session) return <Navigate to="/" replace />;
+  if (session) return <Navigate to={next} replace />;
   return (
     <AuthLayout
       title="Регистрация"
       footer={
         <p>
-          Уже есть аккаунт? <Link to="/login">Войти</Link>
+          Уже есть аккаунт? <Link to={`/login${nextQuery(wanted)}`}>Войти</Link>
         </p>
       }
     >
+      {invited && !form.notice && (
+        <p>Друзья зовут вас вести оценки вместе. Приглашение откроется сразу после регистрации.</p>
+      )}
       {form.notice ? (
         <p role="status" className="rounded-control bg-surface-2 px-4 py-3">
           {form.notice}

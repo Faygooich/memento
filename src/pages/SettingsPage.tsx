@@ -5,6 +5,9 @@ import paperLight from "@/assets/art/paper.webp";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { deleteAccount, deleteLibraryData, exportLibrary, updateProfile } from "@/api/library";
 import { queries, useLibraryMutation } from "@/api/queries";
+import { setColor } from "@/api/company";
+import { ColorPicker } from "@/components/People";
+import { takenColors, type Color } from "@/domain/people";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/Dialog";
 import { ChoiceMark, Field, Input } from "@/components/ui/Field";
@@ -42,6 +45,7 @@ function Account() {
       <h2 className="mb-3 font-display text-heading uppercase">Аккаунт</h2>
       <p className="mb-4 text-ink-2">{session?.user.email}</p>
       <ProfileForm key={profile.data.display_name} initial={profile.data.display_name} userId={session!.user.id} />
+      <MyColor color={profile.data.color} />
       <PasswordForm />
       <Button
         className="mt-5"
@@ -84,6 +88,30 @@ function ProfileForm({ initial, userId }: { initial: string; userId: string }) {
   );
 }
 
+function MyColor({ color }: { color: Color | null }) {
+  const toast = useToast();
+  const client = useQueryClient();
+  const companies = useQuery(queries.companies);
+  const save = useLibraryMutation(async (next: Color) => {
+    await setColor(next);
+    await client.invalidateQueries({ queryKey: queries.profile.queryKey });
+  });
+  return (
+    <div className="mt-6">
+      <h3 className="text-sm font-medium">Мой цвет</h3>
+      <p className="mb-3 text-sm text-ink-2">
+        На бумаге этого цвета ваши оценки видят друзья. В одной компании цвета не повторяются.
+      </p>
+      <ColorPicker
+        value={save.isPending ? save.variables : color}
+        taken={takenColors(companies.data?.flatMap((c) => c.members) ?? [])}
+        disabled={save.isPending}
+        onChange={(next) => save.mutate(next, { onError: toast.error })}
+      />
+    </div>
+  );
+}
+
 function PasswordForm() {
   const toast = useToast();
   const [password, setPassword] = useState("");
@@ -96,7 +124,7 @@ function PasswordForm() {
   const short = password.length > 0 && password.length < 8;
   return (
     <form
-      className="mt-4 flex max-w-md items-start gap-2"
+      className="mt-6 flex max-w-md items-start gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         save.mutate(undefined, {

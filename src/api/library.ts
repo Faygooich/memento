@@ -16,10 +16,15 @@ import { toSearchArgs, type LibraryFilters } from "@/domain/filters";
 import { personalRating } from "@/domain/rating";
 import { smartRules, type SmartRules } from "@/domain/rules";
 import type { MediaType, Status } from "@/domain/media";
+import type { Color } from "@/domain/people";
 import type { WorkFormResult } from "@/domain/work-form";
 
 /** Вызов SQL-функции с проверкой формата ответа. */
-async function rpc<T extends z.ZodType>(name: string, args: Record<string, unknown>, schema: T): Promise<z.infer<T>> {
+export async function rpc<T extends z.ZodType>(
+  name: string,
+  args: Record<string, unknown>,
+  schema: T,
+): Promise<z.infer<T>> {
   const { data, error } = await supabase.rpc(name, args);
   if (error) throw error;
   return schema.parse(data);
@@ -80,6 +85,11 @@ export async function updatePersonal(workId: string, patch: Partial<Omit<Persona
   const { data, error } = await supabase.from("user_library").update(patch).eq("work_id", workId).select("work_id");
   if (error) throw error;
   if (!data.length) throw new AppError("work_not_found");
+}
+
+export async function setPrivate(workId: string, isPrivate: boolean) {
+  const { error } = await supabase.from("user_library").update({ is_private: isPrivate }).eq("work_id", workId);
+  if (error) throw error;
 }
 
 /** Какие из найденных вариантов уже добавлены: «источник:id» → id произведения. */
@@ -177,8 +187,8 @@ export const exportLibrary = () => rpc("export_library", {}, z.record(z.string()
 export const deleteLibraryData = () => rpc("delete_library_data", {}, nothing);
 export const deleteAccount = () => rpc("delete_own_account", {}, nothing);
 
-export async function getProfile(): Promise<{ display_name: string }> {
-  const { data, error } = await supabase.from("profiles").select("display_name").single();
+export async function getProfile(): Promise<{ display_name: string; color: Color | null }> {
+  const { data, error } = await supabase.from("profiles").select("display_name, color").single();
   if (error) throw error;
   return data;
 }

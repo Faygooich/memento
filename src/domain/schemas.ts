@@ -106,6 +106,8 @@ export const work = z.object({
   status,
   personal_rating: z.number().nullable(),
   notes: z.string(),
+  /** Не показывать друзьям. */
+  is_private: z.boolean(),
   added_at: z.string(),
   updated_at: z.string(),
 });
