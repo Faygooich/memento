@@ -1,15 +1,15 @@
 import {
-  Book,
-  BookImage,
+  Tome,
+  MangaSpread,
   Bookmark,
   Check,
-  Film,
-  Flower2,
-  Gamepad2,
-  Palette,
+  Popcorn,
+  Lantern,
+  Gamepad,
+  Panda,
   Play,
-  Tv,
-  TvMinimalPlay,
+  TvSet,
+  PandaTv,
   X,
   type Icon,
 } from "@/components/icons";
@@ -27,14 +27,14 @@ interface MediaTypeInfo {
 
 /** Новая категория: строка в таблице media_types, код в MEDIA_TYPES и запись здесь. */
 export const MEDIA: Record<MediaType, MediaTypeInfo> = {
-  movie: { label: "Фильм", plural: "Фильмы", icon: Film, hue: 25 },
-  series: { label: "Сериал", plural: "Сериалы", icon: Tv, hue: 255 },
-  anime: { label: "Аниме", plural: "Аниме", icon: Flower2, hue: 350 },
-  cartoon: { label: "Мультфильм", plural: "Мультфильмы", icon: Palette, hue: 65 },
-  animated_series: { label: "Мультсериал", plural: "Мультсериалы", icon: TvMinimalPlay, hue: 130 },
-  game: { label: "Видеоигра", plural: "Видеоигры", icon: Gamepad2, hue: 295 },
-  book: { label: "Книга", plural: "Книги", icon: Book, hue: 165 },
-  manga: { label: "Манга", plural: "Манга", icon: BookImage, hue: 210 },
+  movie: { label: "Фильм", plural: "Фильмы", icon: Popcorn, hue: 25 },
+  series: { label: "Сериал", plural: "Сериалы", icon: TvSet, hue: 255 },
+  anime: { label: "Аниме", plural: "Аниме", icon: Lantern, hue: 350 },
+  cartoon: { label: "Мультфильм", plural: "Мультфильмы", icon: Panda, hue: 65 },
+  animated_series: { label: "Мультсериал", plural: "Мультсериалы", icon: PandaTv, hue: 130 },
+  game: { label: "Видеоигра", plural: "Видеоигры", icon: Gamepad, hue: 295 },
+  book: { label: "Книга", plural: "Книги", icon: Tome, hue: 165 },
+  manga: { label: "Манга", plural: "Манга", icon: MangaSpread, hue: 210 },
 };
 
 export const STATUSES = ["planned", "in_progress", "completed", "dropped"] as const;

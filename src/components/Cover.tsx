@@ -73,7 +73,7 @@ export function Cover({ title, mediaType, url, size = "medium", className, morph
         <span className="line-clamp-6 font-display text-[max(0.7rem,20cqw)] leading-[0.9] break-words hyphens-auto uppercase">
           {title}
         </span>
-        <Icon className="size-[16cqw] opacity-70" />
+        <Icon className="hidden size-[40cqw] rotate-3 self-end @min-[5rem]:block" />
       </span>
     </span>
   );

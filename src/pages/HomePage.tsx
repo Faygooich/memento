@@ -200,7 +200,10 @@ function Welcome() {
                 viewTransition
                 className="group flex h-full flex-col items-center gap-1.5 paste-on rounded-control px-1 py-3 text-center text-xs text-ink-2 transition-colors hover:text-ink sm:text-sm md:w-24"
               >
-                <Icon className="size-7 transition-transform duration-200 group-hover:-rotate-6" aria-hidden />
+                <Icon
+                  className="size-14 transition-transform duration-200 ease-settle group-hover:-rotate-6 group-hover:scale-110"
+                  aria-hidden
+                />
                 {label}
               </Link>
             </li>

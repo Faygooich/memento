@@ -424,3 +424,113 @@ body = gaussian_filter(gray, 1.6) + 0.10 * noise(h, w, 1.7, 161, 0.004)
 alpha = smooth(0.58 - body, 0, 0.16) * np.clip(1 - 0.16 * np.clip(noise(h, w, 1.4, 162) - 0.6, 0, 3), 0.55, 1)
 names = json.loads((Path(__file__).parent / "icons.json").read_text())
 save("icons.webp", np.dstack([np.ones((h, w, 3)), alpha]), 88, width=96 * len(names))
+
+# --- Значки-вырезки: предметы из фотографий, контуры в objects.json -----------
+OBJECTS = json.loads((Path(__file__).parent / "objects.json").read_text())
+SAFFRON, SIDE = rgb("#d99a3d"), 380
+
+
+def thing(name, color=RED, gamma=1.0, low=0.18, screen=None, lift=0.4, warm=False):
+    """Предмет, пропечатанный точками; цветные места — второй краской. screen(gray, spot) рисует поверх снимка."""
+    pts = np.array(OBJECTS[name]["points"], float)
+    (x0, y0), (x1, y1) = pts.min(0) - 30, pts.max(0) + 30
+    k = SIDE / max(x1 - x0, y1 - y0)
+    im = np.pad(load(PHOTOS / "icons" / f"{name}.jpg"), ((60, 60), (60, 60), (0, 0)), mode="edge")
+    im = im[int(y0) + 60 : int(y1) + 60, int(x0) + 60 : int(x1) + 60]
+    im = cv2.resize(im, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
+    gray = levels(luma(im), 1, 99, gamma)
+    # warm: снимок сам желтоват, красное ищем по разнице красного и зелёного.
+    vivid = im[..., 0] - im[..., 1] if warm else im.max(-1) - im.min(-1)
+    spot = smooth(vivid, low, low + 0.2) * smooth(luma(im), 0.1, 0.25)
+    gray = gray + (1 - gray) * lift * spot  # иначе чёрная краска забивает цветную
+    if screen:
+        gray, spot = screen(gray, spot, lambda p: (np.array(p, float) - [x0, y0]) * k)
+    return cutout(gray, (pts - [x0, y0]) * k, 7, 45, 200 + len(name), spots=[(spot, color)], border=8)
+
+
+def static(gray, spot, at):
+    inside = cut(at([[131, 128], [901, 111], [889, 704], [123, 691]]), *gray.shape)
+    return gray * (1 - inside) + (0.72 + 0.25 * noise(*gray.shape, 0.3, 211)).clip(0, 1) * inside, spot * (1 - inside)
+
+
+def cartoon(gray, spot, at):
+    """Тот же телевизор, а в нём панда на красном фоне."""
+    quad = at([[131, 128], [901, 111], [889, 704], [123, 691]])
+    inside = cut(quad, *gray.shape)
+    im = load(PHOTOS / "icons" / "panda.jpg")
+    face = cut(OBJECTS["panda"]["points"], *im.shape[:2])
+    size = int(np.ptp(quad[:, 0]) * 0.98)
+    px, py = int(quad[:, 0].mean() - size / 2), int(quad[:, 1].min()) + 6
+    head = lambda a: cv2.resize(a[20:640, 215:835].astype(np.float32), (size, size), interpolation=cv2.INTER_AREA)
+    tone, mask = np.ones(gray.shape), np.zeros(gray.shape)
+    end = min(gray.shape[0], py + size)
+    tone[py:end, px : px + size] = head(levels(luma(im), 1, 99, 0.9))[: end - py]
+    mask[py:end, px : px + size] = head(face)[: end - py]
+    tone = tone * mask + 0.97 * (1 - mask)
+    return gray * (1 - inside) + tone * inside, spot * (1 - inside) + (1 - mask) * inside
+
+
+def manga():
+    """Разворот манги: косые кадры из наших же снимков и линии скорости."""
+    h, w = 300, SIDE
+    y, x = np.mgrid[:h, :w].astype(float)
+    tone, spot = np.ones((h, w)), np.zeros((h, w))
+    cat_eye = levels(luma(load(PHOTOS / "cat.jpg")), 1, 99, 0.9)[470:690, 210:700]
+    stars = levels(luma(load(PHOTOS / "hubble_deep_field.jpg")), 2, 99.5, 0.8)[100:500, 100:500]
+    burst = 0.5 + 0.5 * np.sign(np.sin(np.arctan2(y - 215, x - 90) * 26 + 1.5 * noise(h, w, 2.5, 221)))
+    burst = np.maximum(burst, smooth(48 - np.hypot(x - 90, (y - 215) * 1.2), -3, 3))
+    fit = lambda a, bw, bh: cv2.resize(a.astype(np.float32), (bw, bh), interpolation=cv2.INTER_AREA)
+    for quad, art, red in [
+        ([[22, 24], [178, 24], [178, 108], [22, 142]], fit(cat_eye, 160, 122), 0),
+        ([[22, 156], [178, 122], [178, 276], [22, 276]], burst[120:280, 20:182], 1),
+        ([[202, 24], [358, 24], [358, 170], [202, 128]], fit(stars, 160, 150), 0),
+        ([[202, 142], [358, 184], [358, 276], [202, 276]], np.full((140, 160), 0.93), 1),
+    ]:
+        x0, y0 = np.min(quad, 0)
+        layer = np.ones((h, w))
+        ah, aw = min(art.shape[0], h - y0), min(art.shape[1], w - x0)
+        layer[y0 : y0 + ah, x0 : x0 + aw] = art[:ah, :aw]
+        area, frame = cut(np.array(quad, float), h, w), cut(np.array(quad, float) + [[-4, -4], [4, -4], [4, 4], [-4, 4]], h, w)
+        tone = tone * (1 - frame) + layer * area
+        spot = np.maximum(spot, red * area)
+    tone *= 1 - 0.75 * np.exp(-np.abs(x - w / 2) / 5)
+    page = [[8, 14], [90, 6], [w / 2, 16], [w - 90, 6], [w - 8, 14], [w - 8, h - 10], [w - 90, h - 18], [w / 2, h - 6], [90, h - 18], [8, h - 10]]
+    pad = lambda a, v: np.pad(a, 14, constant_values=v)
+    return cutout(pad(tone, 1.0), np.array(page, float) + 14, 6, 45, 231, spots=[(pad(spot, 0.0), RED)], border=8)
+
+
+def group(*items):
+    c = collage(560, 640)
+    for item, x, y, tilt, scale in items:
+        c = paste(c, item, x, y, tilt, scale, 0.4)
+    return c
+
+
+ICONS = {
+    "popcorn": thing("popcorn", RED, 0.45, 0.3, lift=0.75, warm=True),
+    "tv": thing("tv", screen=static, gamma=0.8),
+    "lantern": thing("lantern", RED, 0.8, 0.3, lift=0.5),
+    "panda": thing("panda", RED, 0.7, 0.3, lift=0.6),
+    "panda-tv": thing("tv", RED, 0.8, screen=cartoon),
+    "gamepad": thing("gamepad", RED, 0.6, 0.12),
+    "tome": thing("tome", RED, 0.7, 0.2, lift=0.6),
+    "manga": manga(),
+    "house": thing("house", SAFFRON, 0.75, 0.2),
+    "books": group(
+        (thing("book-c", SAFFRON, 0.6, 0.06, lift=0.6), 235, 300, 11, 1.0),
+        (thing("book-a", INK, 0.7, 2.0), 385, 305, -12, 1.0),
+        (thing("book-b", RED, 0.55, 0.05, lift=0.6), 305, 285, 2, 1.12),
+    ),
+    "suitcase": thing("suitcase", RED, 0.7, 0.14, lift=0.6),
+    "scale": thing("scale", RED, 0.85, 0.3),
+    "gear": thing("gear", RED, 0.55, 2.0),
+}
+CELL = 200
+strip = np.zeros((CELL, CELL * len(ICONS), 4))
+for i, item in enumerate(ICONS.values()):
+    ys, xs = np.where(item[..., 3] > 0.05)
+    item = item[ys.min() : ys.max(), xs.min() : xs.max()]
+    k = (CELL - 12) / max(item.shape[:2])
+    strip[:, i * CELL : (i + 1) * CELL] = paste(collage(CELL, CELL), item, CELL / 2, CELL / 2, 0, k, 0.0)
+save("cutouts.webp", strip, 86)
+(Path(__file__).parent / "cutouts.json").write_text(json.dumps(list(ICONS), indent=2) + "\n")

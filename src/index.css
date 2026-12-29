@@ -211,6 +211,11 @@
     background: currentColor;
     mask: url("@/assets/art/icons.webp") calc(var(--i) / var(--n) * 100%) 0 / auto 100% no-repeat;
   }
+  .icon.snip {
+    background: url("@/assets/art/cutouts.webp") calc(var(--i) / var(--n) * 100%) 0 / auto 100% no-repeat;
+    mask: none;
+    filter: drop-shadow(1px 1px 1px rgb(22 13 6 / 0.35));
+  }
 }
 
 /* Вырезка: лист с рваными краями. Держит панели, диалоги, меню. */
@@ -616,7 +621,7 @@
 }
 
 @media (forced-colors: active) {
-  .icon {
+  .icon:not(.snip) {
     background: CanvasText;
   }
   .slip {

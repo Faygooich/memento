@@ -14,6 +14,7 @@ import { MEDIA } from "@/domain/media";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 import { usePageTitle, usePreference } from "@/lib/hooks";
+import { PHOTOS } from "@/domain/credits";
 import { useInstall } from "@/lib/install";
 import { supabase } from "@/lib/supabase";
 
@@ -298,12 +299,20 @@ function Sources() {
         <p className="mt-3 text-sm text-ink-2">
           Саундтреки: <Out href="https://musicbrainz.org">MusicBrainz</Out>, данные CC0.
         </p>
-        <p className="mt-1 text-sm text-ink-2">
-          Коты: <Out href="https://www.flickr.com/photos/46785529@N00/422908475">«cat face on»</Out>, Screaming Bertha,
-          и <Out href="https://www.flickr.com/photos/baronsquirrel/99257755">«Festas sleeping»</Out>, baronsquirrel. Оба{" "}
-          <Out href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</Out>; снимки вырезаны и пропечатаны
-          точками.
-        </p>
+        <details className="mt-1 text-sm text-ink-2">
+          <summary className="cursor-pointer">Авторы снимков в вырезках</summary>
+          <p className="mt-2">
+            Все снимки — <Out href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</Out>, вырезаны и
+            пропечатаны точками.
+          </p>
+          <ul className="mt-1 flex flex-col gap-1">
+            {PHOTOS.map((photo) => (
+              <li key={photo.page}>
+                <Out href={photo.page}>«{photo.title}»</Out>, {photo.author}
+              </li>
+            ))}
+          </ul>
+        </details>
       </Section>
     </div>
   );

@@ -1,4 +1,4 @@
-import { ChartColumn, FolderHeart, House, LibraryBig, Plus, Settings } from "@/components/icons";
+import { Scale, Suitcase, Cottage, Books, Plus, Gear } from "@/components/icons";
 import logo from "@/assets/art/logo.webp";
 import { Suspense } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration } from "react-router";
@@ -10,10 +10,10 @@ import { ButtonLink } from "./ui/Button";
 import { Loading } from "./ui/States";
 
 const NAV = [
-  { to: "/", label: "Главная", icon: House },
-  { to: "/library", label: "Библиотека", icon: LibraryBig },
-  { to: "/collections", label: "Коллекции", icon: FolderHeart },
-  { to: "/stats", label: "Статистика", icon: ChartColumn },
+  { to: "/", label: "Главная", icon: Cottage },
+  { to: "/library", label: "Библиотека", icon: Books },
+  { to: "/collections", label: "Коллекции", icon: Suitcase },
+  { to: "/stats", label: "Статистика", icon: Scale },
 ];
 
 export function Logo({ className = "h-12 w-auto" }: { className?: string }) {
@@ -77,7 +77,7 @@ export function AppShell() {
               aria-label="Настройки"
               className="[&_.icon]:transition-[rotate] [&_.icon]:duration-300 [&_.icon]:ease-settle hover:[&_.icon]:rotate-60"
             >
-              <Settings aria-hidden />
+              <Gear className="size-9!" aria-hidden />
             </ButtonLink>
           </div>
         </div>
@@ -99,7 +99,7 @@ export function AppShell() {
       >
         {NAV.slice(0, 2).map(({ to, label, icon: Icon }) => (
           <NavLink key={to} to={to} viewTransition end={to === "/"} className={mobileLink}>
-            <Icon className="size-5" aria-hidden /> {label}
+            <Icon className="size-8" aria-hidden /> {label}
           </NavLink>
         ))}
         <Link to="/add" viewTransition aria-label="Добавить произведение" className="grid flex-1 place-items-center">
@@ -109,7 +109,7 @@ export function AppShell() {
         </Link>
         {NAV.slice(2).map(({ to, label, icon: Icon }) => (
           <NavLink key={to} to={to} viewTransition className={mobileLink}>
-            <Icon className="size-5" aria-hidden /> {label}
+            <Icon className="size-8" aria-hidden /> {label}
           </NavLink>
         ))}
       </nav>
