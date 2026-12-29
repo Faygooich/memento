@@ -285,6 +285,21 @@
   }
 }
 
+/* Кнопка из бумаги, на которой стоит клавиатура, обведена тем же красным карандашом, что и поле. */
+@media not (forced-colors: active) {
+  :is(.strip, .paste-on):focus-visible {
+    outline: none;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -8px -10px;
+      border: 1px solid transparent;
+      border-image: var(--field-on) 24 / 12px stretch;
+      pointer-events: none;
+    }
+  }
+}
+
 /* Печатный бланк: клочок бумаги с неровной типографской рамкой. Рисунок — переменная --slip:
    --field для полей, --tag для списков и переключателей, --tag-on для выбранного и ошибки. */
 @utility slip {

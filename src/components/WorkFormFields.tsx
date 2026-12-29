@@ -2,11 +2,12 @@ import { Plus, X } from "@/components/icons";
 import { useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { queries } from "@/api/queries";
-import { MEDIA, MEDIA_TYPES, ROLE_CODES, ROLES, type MediaType } from "@/domain/media";
+import { ROLE_CODES, ROLES } from "@/domain/media";
 import type { FieldErrors, WorkFormValues } from "@/domain/work-form";
 import { Button } from "./ui/Button";
 import { cn } from "@/lib/cn";
 import { DropArrow, Field, Input, Select, Textarea, trigger } from "./ui/Field";
+import { CategoryPicker } from "./CategoryPicker";
 import { Cover } from "./Cover";
 
 interface Props {
@@ -176,17 +177,7 @@ export function WorkFormFields({ values, errors, onChange }: Props) {
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Категория" error={errors.media_type}>
             {(p) => (
-              <Select
-                {...p}
-                value={values.media_type}
-                onChange={(e) => onChange({ media_type: e.target.value as MediaType })}
-              >
-                {MEDIA_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {MEDIA[type].label}
-                  </option>
-                ))}
-              </Select>
+              <CategoryPicker {...p} value={values.media_type} onChange={(media_type) => onChange({ media_type })} />
             )}
           </Field>
           <Field label="Оригинальное название" error={errors.original_title}>

@@ -136,7 +136,7 @@ test("категория на «Главной» открывает поиск �
   await expect(categories).toHaveCount(8);
   await categories.filter({ hasText: "Книга" }).click();
   await expect(page).toHaveURL(/\/add\?type=book$/);
-  await expect(page.getByLabel("Категория")).toHaveValue("book");
+  await expect(page.getByRole("button", { name: "Категория: книга" })).toBeVisible();
 
   // Курсор уже в поле: можно сразу печатать.
   await expect(page.getByLabel("Название")).toBeFocused();

@@ -8,7 +8,9 @@ import { DropArrow, Field, Input, Select, trigger } from "@/components/ui/Field"
 import { PopoverContent, PopoverRoot, PopoverTrigger } from "@/components/ui/Menu";
 import { EmptyState, ErrorState, PageHeader } from "@/components/ui/States";
 import { WorkItems, WorkItemsSkeleton, type View } from "@/components/WorkItems";
-import { MEDIA, MEDIA_TYPES, STATUS, STATUSES } from "@/domain/media";
+import { STATUS, STATUSES } from "@/domain/media";
+import { CategoryGrid, categoryPanel } from "@/components/CategoryPicker";
+import { Toggle } from "@/components/ui/Toggle";
 import { countOf, formatRating, WORKS } from "@/domain/format";
 import {
   clearFilters,
@@ -100,26 +102,16 @@ export function LibraryPage() {
 }
 
 export function ViewToggle({ view, onChange }: { view: View; onChange: (view: View) => void }) {
-  const button = (value: View, label: string, icon: ReactNode) => (
-    <button
-      type="button"
-      aria-pressed={view === value}
-      aria-label={label}
-      title={label}
-      onClick={() => onChange(value)}
-      className={cn(
-        "grid size-10 place-items-center rounded-control transition-colors [&_.icon]:size-4.5",
-        view === value ? "bg-surface text-accent shadow-sm" : "text-ink-2 hover:text-ink",
-      )}
-    >
-      {icon}
-    </button>
-  );
   return (
-    <div role="group" aria-label="Вид" className="flex rounded-control bg-surface-2 p-0.5">
-      {button("grid", "Сетка обложек", <LayoutGrid aria-hidden />)}
-      {button("list", "Список", <List aria-hidden />)}
-    </div>
+    <Toggle
+      label="Вид"
+      value={view}
+      onChange={onChange}
+      options={[
+        { value: "grid", label: "Сетка обложек", icon: <LayoutGrid aria-hidden /> },
+        { value: "list", label: "Список", icon: <List aria-hidden /> },
+      ]}
+    />
   );
 }
 
@@ -155,7 +147,15 @@ function SearchInput({ value, onChange }: { value: string; onChange: (query: str
   );
 }
 
-function FilterButton({ label, count, children }: { label: string; count: number; children: ReactNode }) {
+interface FilterButtonProps {
+  label: string;
+  count: number;
+  /** Ширина панели, если обычной мало. */
+  className?: string;
+  children: ReactNode;
+}
+
+function FilterButton({ label, count, className = "w-72", children }: FilterButtonProps) {
   return (
     <PopoverRoot>
       <PopoverTrigger
@@ -169,7 +169,7 @@ function FilterButton({ label, count, children }: { label: string; count: number
         {count > 0 && <span className="tabular-nums">{count}</span>}
         <DropArrow />
       </PopoverTrigger>
-      <PopoverContent aria-label={`Фильтр: ${label.toLowerCase()}`} className="w-72">
+      <PopoverContent aria-label={`Фильтр: ${label.toLowerCase()}`} className={className}>
         {children}
       </PopoverContent>
     </PopoverRoot>
@@ -333,11 +333,11 @@ function FilterBar({ filters, update, active }: { filters: LibraryFilters; updat
         />
       </div>
       <div className="flex flex-wrap gap-2">
-        <FilterButton label="Категория" count={filters.types.length}>
-          <CheckList
-            options={MEDIA_TYPES.map((t) => ({ value: t, label: MEDIA[t].plural }))}
+        <FilterButton label="Категория" count={filters.types.length} className={categoryPanel}>
+          <CategoryGrid
             selected={filters.types}
-            onToggle={(t) => update({ types: toggle(filters.types, t as (typeof MEDIA_TYPES)[number]) })}
+            onPick={(type) => update({ types: toggle(filters.types, type) })}
+            onAny={() => update({ types: [] })}
           />
         </FilterButton>
         <FilterButton label="Статус" count={filters.statuses.length}>

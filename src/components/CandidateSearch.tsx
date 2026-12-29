@@ -3,13 +3,14 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { queries } from "@/api/queries";
-import { MEDIA, MEDIA_TYPES, PROVIDERS, type MediaType } from "@/domain/media";
+import { MEDIA, PROVIDERS, type MediaType } from "@/domain/media";
 import { formatYear } from "@/domain/format";
 import type { SearchCandidate, SearchResult } from "@/domain/schemas";
 import { cn } from "@/lib/cn";
+import { CategoryPicker } from "./CategoryPicker";
 import { Cover } from "./Cover";
 import { Button, ButtonLink } from "./ui/Button";
-import { Field, Input, Select } from "./ui/Field";
+import { Field, Input } from "./ui/Field";
 import { EmptyState, ErrorState, Loading } from "./ui/States";
 
 export interface SearchParams {
@@ -27,10 +28,10 @@ export function SearchForm({
   onSearch: (params: SearchParams) => void;
 }) {
   const [query, setQuery] = useState(initial.query);
-  const [type, setType] = useState<MediaType | "">(initial.type ?? "");
+  const [type, setType] = useState(initial.type);
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (query.trim()) onSearch({ query: query.trim(), type: type || null });
+    if (query.trim()) onSearch({ query: query.trim(), type });
   }
   return (
     <form onSubmit={submit} role="search" className="grid items-end gap-3 sm:grid-cols-[1fr_14rem_auto]">
@@ -47,18 +48,7 @@ export function SearchForm({
           />
         )}
       </Field>
-      <Field label="Категория">
-        {(p) => (
-          <Select {...p} value={type} onChange={(e) => setType(e.target.value as MediaType | "")}>
-            <option value="">Любая</option>
-            {MEDIA_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {MEDIA[t].label}
-              </option>
-            ))}
-          </Select>
-        )}
-      </Field>
+      <Field label="Категория">{(p) => <CategoryPicker {...p} any value={type} onChange={setType} />}</Field>
       <Button type="submit" variant="primary" busy={busy} disabled={!query.trim()}>
         {!busy && <Search aria-hidden />} Найти
       </Button>

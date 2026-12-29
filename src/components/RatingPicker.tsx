@@ -1,8 +1,9 @@
 import { Star, StarFilled } from "@/components/icons";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useState } from "react";
 import { formatRating } from "@/domain/format";
 import { RATING_VALUES } from "@/domain/rating";
 import { cn } from "@/lib/cn";
+import { gridKeys } from "@/lib/grid-keys";
 import { Button } from "./ui/Button";
 import { DropArrow, trigger } from "./ui/Field";
 import { PopoverContent, PopoverRoot, PopoverTrigger } from "./ui/Menu";
@@ -23,25 +24,12 @@ export function RatingPicker({ value, onChange, context, compact, className }: P
   const [open, setOpen] = useState(false);
   // Растёт с каждой новой оценкой: сменившийся key заново проигрывает удар штампа.
   const [stamps, setStamps] = useState(0);
-  const grid = useRef<HTMLDivElement>(null);
 
   function choose(next: number | null) {
     setOpen(false);
     if (next === value) return;
     setStamps((n) => n + 1);
     onChange(next);
-  }
-
-  // Стрелки ходят по сетке, чтобы не нажимать Tab 19 раз.
-  function onKeyDown(event: KeyboardEvent) {
-    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: COLUMNS, ArrowUp: -COLUMNS }[event.key];
-    if (!step) return;
-    const buttons = [...grid.current!.querySelectorAll("button")];
-    const next = buttons[buttons.indexOf(document.activeElement as HTMLButtonElement) + step];
-    if (next) {
-      event.preventDefault();
-      next.focus();
-    }
   }
 
   const cell = (rating: number) => (
@@ -89,7 +77,7 @@ export function RatingPicker({ value, onChange, context, compact, className }: P
         {!compact && <DropArrow />}
       </PopoverTrigger>
       <PopoverContent aria-label={`Оценка «${context}»`} className="w-72">
-        <div ref={grid} onKeyDown={onKeyDown} className="grid grid-cols-5 gap-x-2 gap-y-1.5">
+        <div onKeyDown={gridKeys(COLUMNS)} className="grid grid-cols-5 gap-x-2 gap-y-1.5">
           {wholes.map(cell)}
           <p className="col-span-5 mt-2 font-headline text-lg leading-tight">Точнее, с половинкой</p>
           {halves.map(cell)}

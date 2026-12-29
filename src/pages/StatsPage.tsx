@@ -5,6 +5,7 @@ import { queries } from "@/api/queries";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState, ErrorState, Loading, PageHeader } from "@/components/ui/States";
 import { countOf, formatCount, formatRating, WORKS } from "@/domain/format";
+import { Toggle } from "@/components/ui/Toggle";
 import { MEDIA, MEDIA_TYPES, STATUS, STATUSES } from "@/domain/media";
 import { addedByMonth, addedByYear, type Bucket } from "@/domain/stats";
 import { cn } from "@/lib/cn";
@@ -225,28 +226,20 @@ function Columns({ buckets, unit }: { buckets: Bucket[]; unit: typeof WORKS }) {
 
 function AddedChart({ byMonth }: { byMonth: Record<string, number> }) {
   const [mode, setMode] = useState<"month" | "year">("month");
-  const button = (value: typeof mode, label: string) => (
-    <button
-      type="button"
-      aria-pressed={mode === value}
-      onClick={() => setMode(value)}
-      className={cn(
-        "h-9 rounded-control px-3 text-sm font-medium transition-colors",
-        mode === value ? "bg-surface text-accent shadow-sm" : "text-ink-2 hover:text-ink",
-      )}
-    >
-      {label}
-    </button>
-  );
   return (
     <Chart
       title="Когда добавлено"
       note={mode === "month" ? "Последние 12 месяцев." : undefined}
       action={
-        <div role="group" aria-label="Период" className="flex rounded-control bg-surface-2 p-0.5">
-          {button("month", "По месяцам")}
-          {button("year", "По годам")}
-        </div>
+        <Toggle
+          label="Период"
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: "month", label: "По месяцам" },
+            { value: "year", label: "По годам" },
+          ]}
+        />
       }
     >
       <Columns

@@ -105,3 +105,42 @@ test("страницы, несуществующая страница и гла�
   await page.goto("/stats");
   await expect(page.getByText("Всего в библиотеке").locator("..")).toContainText("50");
 });
+
+test("категории выбираются сеткой вырезок: фильтр, поиск в каталогах, ручное создание", async ({
+  anonymous: page,
+  user,
+}) => {
+  await seed(user, [
+    { display_title: "Сталкер" },
+    { display_title: "Берсерк", media_type: "manga" },
+    { display_title: "Дюна", media_type: "book" },
+  ]);
+  await page.goto("/library");
+  await page.getByRole("button", { name: "Категория" }).click();
+  const grid = page.getByRole("group", { name: "Категории" });
+  await expect(grid.getByRole("button")).toHaveCount(9);
+  await expect(grid.getByRole("button", { name: "Любая" })).toHaveAttribute("aria-pressed", "true");
+  await grid.getByRole("button", { name: "Манга" }).click();
+  await grid.getByRole("button", { name: "Книга" }).click();
+  await expect(items(page)).toHaveCount(2);
+  await grid.getByRole("button", { name: "Любая" }).click();
+  await expect(items(page)).toHaveCount(3);
+
+  await page.goto("/add");
+  await page.getByRole("button", { name: "Категория: любая" }).click();
+  // С клавиатуры: из первой клетки вправо и вниз.
+  await grid.getByRole("button", { name: "Любая" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowDown");
+  await expect(grid.getByRole("button", { name: "Мультфильм" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.getByLabel("Название").fill("Ёжик");
+  await page.getByRole("button", { name: "Найти", exact: true }).click();
+  await expect(page).toHaveURL(/type=cartoon/);
+
+  await page.goto("/add/manual");
+  await page.getByRole("button", { name: /^Категория/ }).click();
+  await expect(grid.getByRole("button")).toHaveCount(8);
+  await grid.getByRole("button", { name: "Манга" }).click();
+  await expect(page.getByRole("button", { name: "Категория: манга" })).toBeVisible();
+});

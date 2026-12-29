@@ -62,7 +62,7 @@ function WorkCard({ item, onRemoveFromCollection }: ItemProps) {
       <WorkMenu
         item={item}
         onRemoveFromCollection={onRemoveFromCollection}
-        className="strip chip absolute! top-1.5 right-1.5 [--strip:rgb(22_13_6/0.8)] text-[#fff8ec] opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:[--strip:#160d06] data-[state=open]:opacity-100 pointer-coarse:opacity-100"
+        className="strip chip absolute! top-1.5 right-1.5 rotate-3 drop-shadow-sm [--strip:#f8efdc] text-[#21160e] opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:[--strip:#dac497] data-[state=open]:[--strip:#dac497] data-[state=open]:opacity-100 pointer-coarse:opacity-100"
       />
     </li>
   );
