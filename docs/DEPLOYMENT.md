@@ -32,6 +32,8 @@ npx supabase secrets set --env-file supabase/functions/.env.production
 npx supabase functions deploy catalog
 ```
 
+В рабочем проекте первая версия `catalog` развёрнута через подключение Supabase: её точка входа импортирует `supabase/functions/catalog/index.ts` из этого репозитория по адресу с хешем коммита. Поэтому пуш в `main` функцию не обновляет — после правок в `supabase/functions` выполните команду выше.
+
 Проверка JWT на шлюзе для `catalog` выключена в `supabase/config.jsonc` намеренно: функция сама сверяет сессию с сервером Auth и без неё отвечает 401.
 
 ## 3. Сайт
