@@ -240,7 +240,7 @@
   }
 }
 
-/* Под пунктом меню при наведении разматывается полоска крафта — на своём месте, слева направо. */
+/* Кнопка без фона сливается со страницей; при наведении под ней на месте проступает полоска крафта. */
 @utility paste-on {
   position: relative;
   isolation: isolate;
@@ -251,16 +251,16 @@
     z-index: -1;
     background: var(--kraft);
     mask: url("@/assets/art/strip.webp") center / 100% 100% no-repeat;
-    clip-path: inset(0 100% 0 0);
+    opacity: 0;
     transform: rotate(-1.2deg);
-    transition: clip-path 0.26s cubic-bezier(0.22, 0.8, 0.3, 1);
+    transition: opacity 0.25s ease-out;
   }
   &:active::before {
-    clip-path: inset(0);
+    opacity: 1;
   }
   @media (hover: hover) {
     &:hover::before {
-      clip-path: inset(0);
+      opacity: 1;
     }
   }
 }

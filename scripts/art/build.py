@@ -113,7 +113,9 @@ def paste(canvas, item, cx, cy, angle=0.0, scale=1.0, shadow=0.42):
         pre = cv2.GaussianBlur(pre, (0, 0), 0.45 / scale)
     warped = cv2.warpAffine(pre, m, (W, H), flags=cv2.INTER_CUBIC)
     a = np.clip(warped[..., 3], 0, 1)
-    s = np.roll(gaussian_filter(a, 9), (9, 4), (0, 1)) * shadow + np.roll(gaussian_filter(a, 2), (2, 1), (0, 1)) * shadow * 0.6
+    # Сдвиг вниз и вправо; то, что ушло за край, не должно вернуться с другой стороны.
+    drop = lambda blur, dy, dx: np.pad(gaussian_filter(a, blur), ((dy, 0), (dx, 0)))[:H, :W]
+    s = drop(9, 9, 4) * shadow + drop(2, 2, 1) * shadow * 0.6
     s = np.clip(s, 0, 0.75)
     base, alpha = canvas[..., :3] * canvas[..., 3:], canvas[..., 3]
     base, alpha = base * (1 - s[..., None]) + rgb("#160d06") * s[..., None], alpha + s * (1 - alpha)
@@ -278,10 +280,10 @@ def collage(h, w):
 
 # Главный: шапка «Главной» и пустые состояния. Прозрачный фон — ложится на любую тему.
 c = collage(1000, 1500)
-c = paste(c, scrap(0, 640, 0, 1500, 61), 830, 330, -4, 0.82)
+c = paste(c, scrap(0, 780, 0, 1500, 61), 830, 375, -4, 0.82)
 c = paste(c, block(420, 620, RED, 62), 1130, 560, 7)
 c = paste(c, moon, 1130, 330, 12, 0.56)
-c = paste(c, scrap(900, 1500, 20, 780, 63), 470, 640, 5, 0.86)
+c = paste(c, scrap(1060, 1660, 20, 780, 63), 470, 640, 5, 0.86)
 c = paste(c, r, 860, 500, -13, 1.02)
 c = paste(c, cat, 325, 375, 6, 0.68)
 c = paste(c, cup, 930, 700, -4, 0.66)
@@ -292,7 +294,7 @@ save("collage.webp", c, 80)
 # Вертикальный: вход и регистрация.
 c = np.dstack([paper(1500, 1100, rgb("#8d6a45"), 71, 1.8), np.ones((1500, 1100))])
 c = paste(c, scrap(0, 1500, 0, 1100, 72, 22), 520, 520, 6, 1.0)
-c = paste(c, scrap(640, 1500, 0, 1300, 73, 20), 720, 1180, -7, 0.95)
+c = paste(c, scrap(800, 1660, 0, 1300, 73, 20), 720, 1180, -7, 0.95)
 c = paste(c, block(560, 760, RED, 74), 700, 760, 5)
 c = paste(c, moon, 830, 420, 0, 0.72)
 c = paste(c, r, 640, 590, 9, 1.35)

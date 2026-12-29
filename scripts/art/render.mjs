@@ -24,7 +24,7 @@ const text = `Нет ничего лучше Невского проспекта
 const page = `<body style="margin:0;width:1500px;padding:40px;background:#fff;color:#000;box-sizing:border-box">
   <div style="border-top:6px double;border-bottom:3px solid;font:120px/1 Oranienbaum;text-align:center;padding:14px 0 20px">Вечерний кофе</div>
   <div style="display:flex;justify-content:space-between;font:24px 'Old Standard TT';border-bottom:1px solid;padding:8px 0;margin-bottom:22px"><i>кино</i><i>книги</i><i>игры</i><i>аниме</i><i>манга</i></div>
-  <div style="font:900 190px/.86 Poster;text-transform:uppercase;margin-bottom:24px">Помни, что смотрел и читал</div>
+  <div style="font:900 190px/.86 Poster;text-transform:uppercase;margin-bottom:24px">Помни о<br>каждом<br>впечатлении</div>
   <div lang="ru" style="columns:4;column-gap:26px;column-rule:1px solid;font:23px/1.18 'Old Standard TT';text-align:justify;hyphens:auto">${text.repeat(5)}</div></body>`;
 
 const letters = [

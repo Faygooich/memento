@@ -88,8 +88,12 @@ function Hero() {
   return (
     <section className="relative grid items-center gap-x-10 gap-y-2 md:grid-cols-[1.15fr_1fr]">
       <div className="max-md:order-2">
-        <h1 className="mb-5 font-display text-[clamp(3.25rem,1.6rem+6.2vw,6.5rem)] leading-[0.86] text-balance uppercase">
-          Помни, что смотрел и читал
+        <h1 className="mb-5 font-display text-[min(18vw,7.25rem)] leading-[0.86] uppercase md:text-[clamp(3rem,0.4rem+8.4vw,7.25rem)]">
+          Помни&nbsp;о
+          <br />
+          каждом
+          <br />
+          впечатлении
         </h1>
         <QuickSearch />
       </div>
@@ -175,7 +179,7 @@ function ChangeRow({ item }: { item: LibraryItem }) {
 
 function Welcome() {
   return (
-    <div className="mt-10 grid items-center gap-10 md:grid-cols-[1fr_auto]">
+    <div className="mt-10 grid items-center gap-10 xl:grid-cols-[minmax(0,1fr)_auto]">
       <EmptyState
         title="Начните с того, что любите"
         actions={
@@ -190,7 +194,10 @@ function Welcome() {
         Введите название, и обложка, описание и создатели подтянутся сами. Потом поставьте свою оценку, запишите мысли и
         разложите всё по коллекциям.
       </EmptyState>
-      <ul aria-label="Найти в каталогах по категории" className="grid grid-cols-4 gap-1 sm:gap-2">
+      <ul
+        aria-label="Найти в каталогах по категории"
+        className="grid grid-cols-4 gap-1 sm:gap-2 md:grid-cols-8 xl:grid-cols-4"
+      >
         {MEDIA_TYPES.map((type) => {
           const { icon: Icon, label } = MEDIA[type];
           return (
@@ -198,12 +205,9 @@ function Welcome() {
               <Link
                 to={`/add?type=${type}`}
                 viewTransition
-                className="group flex h-full flex-col items-center gap-1.5 paste-on rounded-control px-1 py-3 text-center text-xs text-ink-2 transition-colors hover:text-ink sm:text-sm md:w-24"
+                className="flex h-full flex-col items-center gap-1.5 paste-on rounded-control px-1 py-3 text-center text-xs text-ink-2 transition-colors hover:text-ink sm:text-sm xl:w-24"
               >
-                <Icon
-                  className="size-14 transition-transform duration-200 ease-settle group-hover:-rotate-6 group-hover:scale-110"
-                  aria-hidden
-                />
+                <Icon className="size-14" aria-hidden />
                 {label}
               </Link>
             </li>

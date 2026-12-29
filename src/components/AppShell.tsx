@@ -70,13 +70,7 @@ export function AppShell() {
             <ButtonLink to="/add" variant="primary" className="max-md:hidden">
               <Plus aria-hidden /> <span className="max-lg:sr-only">Добавить произведение</span>
             </ButtonLink>
-            <ButtonLink
-              to="/settings"
-              variant="ghost"
-              size="icon"
-              aria-label="Настройки"
-              className="[&_.icon]:transition-[rotate] [&_.icon]:duration-300 [&_.icon]:ease-settle hover:[&_.icon]:rotate-60"
-            >
+            <ButtonLink to="/settings" variant="ghost" size="icon" aria-label="Настройки">
               <Gear className="size-9!" aria-hidden />
             </ButtonLink>
           </div>
