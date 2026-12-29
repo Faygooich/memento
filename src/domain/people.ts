@@ -3,21 +3,53 @@ import { MEDIA_TYPES, STATUSES } from "./media.ts";
 
 /**
  * Цвета людей: сорта цветной бумаги. Сами цвета — в src/index.css ([data-person]), одинаковые в обеих темах.
+ * Порядок — по кругу оттенков: в выборе это два ряда по десять.
  * Тот же список стоит в ограничении profiles.color.
  */
-export const COLORS = ["rose", "ochre", "mustard", "grass", "pine", "sea", "sky", "ink", "lilac", "plum"] as const;
+export const COLORS = [
+  "poppy",
+  "cherry",
+  "orange",
+  "ochre",
+  "mustard",
+  "lime",
+  "grass",
+  "pine",
+  "mint",
+  "teal",
+  "sea",
+  "sky",
+  "denim",
+  "ink",
+  "violet",
+  "lilac",
+  "plum",
+  "fuchsia",
+  "rose",
+  "coffee",
+] as const;
 export type Color = (typeof COLORS)[number];
 export const COLOR_LABELS: Record<Color, string> = {
-  rose: "Роза",
+  poppy: "Мак",
+  cherry: "Вишня",
+  orange: "Апельсин",
   ochre: "Охра",
   mustard: "Горчица",
+  lime: "Лайм",
   grass: "Трава",
   pine: "Хвоя",
+  mint: "Мята",
+  teal: "Бирюза",
   sea: "Море",
   sky: "Небо",
+  denim: "Джинс",
   ink: "Чернила",
+  violet: "Фиалка",
   lilac: "Сирень",
   plum: "Слива",
+  fuchsia: "Фуксия",
+  rose: "Роза",
+  coffee: "Кофе",
 };
 
 /** Столько же проверяет join_company. */
@@ -110,4 +142,6 @@ export function takenColors(members: readonly Member[]): Map<Color, string> {
   const taken = new Map(members.filter((m) => !m.is_me && m.color).map((m) => [m.color!, nameOf(m)]));
   return taken.size < COLORS.length ? taken : new Map();
 }
-export const freeColor = (taken: Map<Color, string>): Color => COLORS.find((c) => !taken.has(c)) ?? COLORS[0];
+/** Предложение по умолчанию. Шаг 7 по кругу из 20 обходит все цвета так, чтобы соседям по компании достались непохожие. */
+export const freeColor = (taken: Map<Color, string>): Color =>
+  COLORS.map((_, i) => COLORS[(i * 7) % COLORS.length]!).find((c) => !taken.has(c)) ?? COLORS[0];

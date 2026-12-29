@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { CircleCheck } from "@/components/icons";
 import { formatRating } from "@/domain/format";
 import { STATUS } from "@/domain/media";
@@ -76,9 +76,9 @@ export function StatusMark({ status }: { status: FriendMark["status"] }) {
   );
 }
 
-const COLUMNS = 5;
+const COLUMNS = 10;
 
-/** Выбор цвета: клочки бумаги, занятые в компании подписаны именем и не нажимаются. */
+/** Выбор цвета: два ряда клочков. На занятом — первая буква того, чей он, и он не нажимается. */
 export function ColorPicker({
   value,
   onChange,
@@ -90,49 +90,55 @@ export function ColorPicker({
   taken: Map<Color, string>;
   disabled?: boolean;
 }) {
+  // Подпись одна на всех: называет цвет под курсором или в фокусе, а без них — выбранный.
+  const [looked, setLooked] = useState<Color | null>(null);
+  const named = looked ?? value;
+  const describe = (color: Color) => COLOR_LABELS[color] + (taken.has(color) ? `, занят: ${taken.get(color)}` : "");
   return (
-    <div
-      role="group"
-      aria-label="Мой цвет"
-      onKeyDown={gridKeys(COLUMNS)}
-      className="grid max-w-md grid-cols-5 gap-x-2 gap-y-3"
-    >
-      {COLORS.map((color) => {
-        const owner = taken.get(color);
-        const on = value === color;
-        return (
-          <button
-            key={color}
-            type="button"
-            aria-pressed={on}
-            // Не disabled: стрелки должны проходить сквозь занятые, а программа чтения — называть, кем занято.
-            aria-disabled={owner || disabled ? true : undefined}
-            onClick={() => !owner && !disabled && !on && onChange(color)}
-            className="group flex min-w-0 flex-col items-center gap-1 rounded-control text-xs aria-disabled:cursor-not-allowed"
-          >
-            <span
-              data-person={color}
-              className={cn(
-                paper,
-                "chip grid h-12 w-full max-w-14 place-items-center transition-[scale] duration-150",
-                owner ? "opacity-45" : "group-active:scale-90",
-              )}
+    <div className="max-w-sm">
+      <div
+        role="group"
+        aria-label="Мой цвет"
+        onKeyDown={gridKeys(COLUMNS)}
+        onPointerLeave={() => setLooked(null)}
+        onBlur={() => setLooked(null)}
+        className="grid grid-cols-10 gap-1 sm:gap-1.5"
+      >
+        {COLORS.map((color) => {
+          const owner = taken.get(color);
+          const on = value === color;
+          return (
+            <button
+              key={color}
+              type="button"
+              aria-label={describe(color)}
+              aria-pressed={on}
+              // Не disabled: стрелки должны проходить сквозь занятые, а программа чтения — называть, кем занято.
+              aria-disabled={owner || disabled ? true : undefined}
+              onPointerEnter={() => setLooked(color)}
+              onFocus={() => setLooked(color)}
+              onClick={() => !owner && !disabled && !on && onChange(color)}
+              className="group grid h-8 place-items-center rounded-control aria-disabled:cursor-not-allowed"
             >
-              {on && <CircleCheck className="size-6 animate-stamp" aria-hidden />}
-            </span>
-            <span className={cn("max-w-full truncate", owner && "text-ink-2")}>
-              {owner ? (
-                <>
-                  <span className="sr-only">{COLOR_LABELS[color]}, занят: </span>
-                  {owner}
-                </>
-              ) : (
-                COLOR_LABELS[color]
-              )}
-            </span>
-          </button>
-        );
-      })}
+              <span
+                data-person={color}
+                className={cn(
+                  paper,
+                  "chip col-start-1 row-start-1 grid size-full place-items-center transition-[scale] duration-150",
+                  owner ? "opacity-45" : "group-active:scale-90",
+                )}
+              >
+                {on && <CircleCheck className="size-5 animate-stamp" aria-hidden />}
+              </span>
+              {/* Поверх бумаги, а не на ней: вместе с занятым клочком буква выцветала бы до нечитаемой. */}
+              {owner && <span className="z-1 col-start-1 row-start-1 text-sm font-semibold">{[...owner][0]}</span>}
+            </button>
+          );
+        })}
+      </div>
+      <p aria-hidden className="mt-1.5 min-h-5 truncate text-sm">
+        {named && describe(named)}
+      </p>
     </div>
   );
 }

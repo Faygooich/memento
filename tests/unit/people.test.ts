@@ -58,8 +58,10 @@ describe("цвета в компании", () => {
     const taken = takenColors([member("rose", true), member("sea")]);
     expect([...taken.keys()]).toEqual(["sea"]);
   });
-  it("предлагает первый свободный", () => {
-    expect(freeColor(new Map([[COLORS[0], "Аня"]]))).toBe(COLORS[1]);
+  it("предлагает свободный и обходит все по одному разу", () => {
+    const taken = new Map<(typeof COLORS)[number], string>();
+    while (taken.size < COLORS.length) taken.set(freeColor(taken), "Аня");
+    expect([...taken.keys()].slice(0, 3)).toEqual(["poppy", "pine", "violet"]);
   });
 });
 

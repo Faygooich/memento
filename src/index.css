@@ -146,13 +146,21 @@
 }
 
 /* Цветная бумага людей: --person — клочок, --on-person — чернила на нём. Одна на обе темы, потому что цвет
-   человека — его примета. Любые два различимы и при дальтонизме, текст читается; замеры — docs/DESIGN_SYSTEM.md. */
+   человека — его примета. Подобраны расчётом, замеры — docs/DESIGN_SYSTEM.md. */
 [data-person] {
   --person: var(--surface-2);
   --on-person: var(--ink);
 }
-[data-person="rose"] {
-  --person: #f0a3b1;
+[data-person="poppy"] {
+  --person: #dc272c;
+  --on-person: #fff8ec;
+}
+[data-person="cherry"] {
+  --person: #600a22;
+  --on-person: #fff8ec;
+}
+[data-person="orange"] {
+  --person: #e87300;
   --on-person: #21160e;
 }
 [data-person="ochre"] {
@@ -163,6 +171,10 @@
   --person: #d9bf45;
   --on-person: #21160e;
 }
+[data-person="lime"] {
+  --person: #b8e814;
+  --on-person: #21160e;
+}
 [data-person="grass"] {
   --person: #62a352;
   --on-person: #21160e;
@@ -170,6 +182,14 @@
 [data-person="pine"] {
   --person: #1d4f17;
   --on-person: #fff8ec;
+}
+[data-person="mint"] {
+  --person: #9fe7b7;
+  --on-person: #21160e;
+}
+[data-person="teal"] {
+  --person: #18c7a0;
+  --on-person: #21160e;
 }
 [data-person="sea"] {
   --person: #1a7b8f;
@@ -179,8 +199,16 @@
   --person: #6bcde4;
   --on-person: #21160e;
 }
+[data-person="denim"] {
+  --person: #4881dc;
+  --on-person: #21160e;
+}
 [data-person="ink"] {
   --person: #244690;
+  --on-person: #fff8ec;
+}
+[data-person="violet"] {
+  --person: #6f0bc2;
   --on-person: #fff8ec;
 }
 [data-person="lilac"] {
@@ -189,6 +217,18 @@
 }
 [data-person="plum"] {
   --person: #85285f;
+  --on-person: #fff8ec;
+}
+[data-person="fuchsia"] {
+  --person: #d2238e;
+  --on-person: #fff8ec;
+}
+[data-person="rose"] {
+  --person: #f0a3b1;
+  --on-person: #21160e;
+}
+[data-person="coffee"] {
+  --person: #5f473c;
   --on-person: #fff8ec;
 }
 
