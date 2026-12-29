@@ -1,0 +1,338 @@
+"""Шаг 2: собирает растровые текстуры и коллажи из фотографий, газетной полосы и шума.
+
+Запуск: python scripts/art/build.py <папка заготовок> <папка фото> <папка результата>
+Нужны numpy, scipy, opencv-python-headless, pillow. Источники фото — в README.md рядом.
+"""
+import json
+import sys
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image
+from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
+
+RAW, PHOTOS, OUT = map(Path, sys.argv[1:4])
+OUT.mkdir(parents=True, exist_ok=True)
+rgb = lambda h: np.array([int(h[i : i + 2], 16) for i in (1, 3, 5)], float) / 255
+PAPER, NEWS, WHITE = rgb("#efe5d0"), rgb("#e6d9bf"), rgb("#fbf7ee")
+INK, RED, COFFEE = rgb("#21160e"), rgb("#a92d1b"), rgb("#6b3f1f")
+
+
+def noise(h, w, power, seed, low=0.0):
+    """Бесшовный шум со спектром 1/f^power, нормированный к нулевому среднему и единичному разбросу."""
+    rng = np.random.default_rng(seed)
+    fy, fx = np.fft.fftfreq(h)[:, None], np.fft.fftfreq(w)[None]
+    f = np.hypot(fy, fx)
+    f[0, 0] = 1
+    amp = f ** (-power / 2) * (f >= low)
+    amp[0, 0] = 0
+    n = np.fft.ifft2(np.fft.fft2(rng.normal(size=(h, w))) * amp).real
+    return n / n.std()
+
+
+def smooth(x, a, b):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def paper(h, w, color, seed, strength=1.0):
+    """Бумага: крупные пятна, мелкое зерно, отдельные волокна."""
+    rng = np.random.default_rng(seed)
+    v = 0.012 * noise(h, w, 2.2, seed, 2 / max(h, w)) + 0.014 * noise(h, w, 0.6, seed + 1)
+    fibers = np.zeros((h, w), np.float32)
+    for _ in range(h * w // 2600):
+        x, y, a, l = rng.integers(w), rng.integers(h), rng.uniform(0, np.pi), rng.uniform(4, 16)
+        tone = float(rng.choice([-1, 1], p=[0.65, 0.35]))
+        p, q = (int(x), int(y)), (int(x + l * np.cos(a)), int(y + l * np.sin(a)))
+        for dx in (-w, 0, w):  # волокно на краю продолжается с другой стороны плитки
+            for dy in (-h, 0, h):
+                cv2.line(fibers, (p[0] + dx, p[1] + dy), (q[0] + dx, q[1] + dy), tone, 1, cv2.LINE_AA)
+    v += 0.05 * gaussian_filter(fibers, 0.6, mode="wrap")
+    return np.clip(color + (v * strength)[..., None] * np.array([1, 0.98, 0.9]), 0, 1)
+
+
+def ink(gray, seed, wear=0.09):
+    """Печать: краска чуть расплывается и местами не пропечатывается."""
+    h, w = gray.shape
+    g = gaussian_filter(gray, 0.7) + wear * 0.5 * noise(h, w, 1.0, seed)
+    return smooth(0.62 - g, 0, 0.22) * (0.93 - wear * np.clip(noise(h, w, 1.6, seed + 7), 0, 3) * 0.6)
+
+
+def halftone(gray, cell, angle):
+    h, w = gray.shape
+    y, x = np.mgrid[:h, :w]
+    a = np.deg2rad(angle)
+    u, v = (x * np.cos(a) + y * np.sin(a)) / cell, (-x * np.sin(a) + y * np.cos(a)) / cell
+    screen = 0.5 + 0.25 * (np.cos(2 * np.pi * u) + np.cos(2 * np.pi * v))
+    return smooth(screen - gray, -0.07, 0.07)
+
+
+def levels(gray, low=2, high=98, gamma=1.0):
+    a, b = np.percentile(gray, [low, high])
+    return np.clip((gray - a) / (b - a), 0, 1) ** gamma
+
+
+def over(base, color, alpha):
+    return base * (1 - alpha[..., None]) + color * alpha[..., None]
+
+
+def tear(h, w, margin, seed, rough=1.0, sides="tblr"):
+    """Рваный край: (маска листа, маска печатного слоя). Между ними видна белая сердцевина бумаги."""
+    y, x = np.mgrid[:h, :w].astype(float)
+    d = np.full((h, w), 1e9)
+    for side, dist in dict(t=y, b=h - 1 - y, l=x, r=w - 1 - x).items():
+        if side in sides:
+            d = np.minimum(d, dist)
+    edge = d + rough * (margin * 0.28 * noise(h, w, 2.6, seed, 3 / max(h, w)) + 1.1 * noise(h, w, 1.2, seed + 1, 0.02))
+    core = 2.5 + rough * margin * 0.22 * np.clip(noise(h, w, 2.4, seed + 2, 3 / max(h, w)) + 0.6, 0, 3)
+    return smooth(edge, margin - 0.8, margin + 0.8), smooth(edge - core, margin - 1, margin + 1)
+
+
+def cut(points, h, w):
+    """Вырезано ножницами: ровный многоугольник без сердцевины."""
+    m = np.zeros((h * 4, w * 4), np.uint8)
+    cv2.fillPoly(m, [np.int32(np.array(points) * 4)], 255)
+    return cv2.resize(m, (w, h), interpolation=cv2.INTER_AREA) / 255
+
+
+def sheet(content, mask, printed=None):
+    body = content if printed is None else WHITE * (1 - printed[..., None]) + content * printed[..., None]
+    return np.dstack([body, mask])
+
+
+def paste(canvas, item, cx, cy, angle=0.0, scale=1.0, shadow=0.42):
+    """Кладёт вырезку на холст RGBA с мягкой тенью."""
+    H, W = canvas.shape[:2]
+    h, w = item.shape[:2]
+    m = cv2.getRotationMatrix2D((w / 2, h / 2), angle, scale)
+    m[:, 2] += [cx - w / 2, cy - h / 2]
+    pre = np.dstack([item[..., :3] * item[..., 3:], item[..., 3]]).astype(np.float32)
+    # При уменьшении сглаживаем заранее: иначе растр превращается в муар.
+    if scale < 0.9:
+        pre = cv2.GaussianBlur(pre, (0, 0), 0.45 / scale)
+    warped = cv2.warpAffine(pre, m, (W, H), flags=cv2.INTER_CUBIC)
+    a = np.clip(warped[..., 3], 0, 1)
+    s = np.roll(gaussian_filter(a, 9), (9, 4), (0, 1)) * shadow + np.roll(gaussian_filter(a, 2), (2, 1), (0, 1)) * shadow * 0.6
+    s = np.clip(s, 0, 0.75)
+    base, alpha = canvas[..., :3] * canvas[..., 3:], canvas[..., 3]
+    base, alpha = base * (1 - s[..., None]) + rgb("#160d06") * s[..., None], alpha + s * (1 - alpha)
+    base = base * (1 - a[..., None]) + np.clip(warped[..., :3], 0, 1)
+    alpha = alpha * (1 - a) + a
+    return np.dstack([base / np.maximum(alpha, 1e-4)[..., None], alpha])
+
+
+def ring(size, seed, radius=0.4, gap=True):
+    """След от чашки: тёмная высохшая кромка, бледная середина, неровная толщина. Возвращает прозрачность."""
+    y, x = np.mgrid[:size, :size] / size - 0.5
+    angle, r = np.arctan2(y, x), np.hypot(x, y)
+    wobble = 0.006 * noise(size, size, 4.2, seed, 2 / size)
+    rng = np.random.default_rng(seed)
+    p = rng.uniform(0, 6.28, 3)
+    thick = 0.012 + 0.009 * np.sin(angle + p[0]) + 0.006 * np.sin(2 * angle + p[1])
+    thick = np.clip(thick, 0.003, 1)
+    d = r - radius + wobble
+    band = smooth(thick - np.abs(d), -0.004, 0.004)
+    rims = np.exp(-(((np.abs(d) - thick) / 0.0035) ** 2))
+    fade = np.clip(0.75 + 0.45 * np.sin(angle + p[2]), 0.12 if gap else 0.4, 1)
+    inner = 0.10 * smooth(-d, 0, 0.01) * np.clip(0.6 + 0.4 * noise(size, size, 3, seed + 3, 2 / size), 0, 1)
+    a = (0.42 * band + 0.5 * rims) * fade * np.clip(1 + 0.25 * noise(size, size, 1.6, seed + 4), 0.4, 1.5) + inner
+    for _ in range(14):  # брызги
+        t, q, s = rng.uniform(0, 6.28), radius + abs(rng.normal(0, 0.05)) + 0.02, rng.uniform(0.002, 0.009)
+        e = np.hypot(x - q * np.cos(t), y - q * np.sin(t)) + 0.002 * wobble / 0.006
+        a += 0.35 * smooth(s - e, -0.002, 0.002) + 0.3 * np.exp(-(((e - s) / 0.002) ** 2))
+    return np.clip(a, 0, 0.85) * smooth(0.5 - r, 0, 0.02)
+
+
+def save(name, arr, quality=82, **options):
+    data = (np.clip(arr, 0, 1) * 255 + 0.5).astype(np.uint8)
+    image = Image.fromarray(data)
+    if options.get("width"):
+        w = options["width"]
+        image = image.resize((w, round(image.height * w / image.width)), Image.LANCZOS)
+    path = OUT / name
+    image.save(path, **({"quality": quality, "method": 6} if path.suffix == ".webp" else {"optimize": True}))
+    print(f"{name:22} {image.size} {path.stat().st_size // 1024} КБ")
+
+
+def load(path, scale=1.0):
+    im = cv2.imread(str(path), cv2.IMREAD_COLOR)[..., ::-1]
+    if scale != 1:
+        im = cv2.resize(im, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+    return np.clip(im / 255, 0, 1)
+
+
+def luma(im):
+    return im @ np.array([0.3, 0.59, 0.11])
+
+
+# --- Бумага ------------------------------------------------------------------
+save("paper.webp", paper(512, 512, PAPER, 1), 90)
+save("paper-dark.webp", paper(512, 512, rgb("#1d140d"), 5, 0.75), 90)
+
+# --- Вырезки -----------------------------------------------------------------
+news_gray = luma(load(RAW / "news.png"))
+nh, nw = news_gray.shape
+yy, xx = np.mgrid[:nh, :nw].astype(float)
+# Лист чуть повело: строки не идеально ровные.
+warp = 4.0 * gaussian_filter(noise(nh, nw, 4.5, 11), 40, mode="wrap")
+news_gray = map_coordinates(news_gray, [yy + warp, xx + warp[::-1]], order=1, mode="nearest")
+news = over(paper(nh, nw, NEWS, 12, 1.5), INK, ink(news_gray, 13))
+fold = np.exp(-(((yy - nh * 0.52) / 5) ** 2)) * 0.10 - np.exp(-(((yy - nh * 0.52 - 9) / 6) ** 2)) * 0.06
+news = np.clip(news - fold[..., None], 0, 1)
+
+
+def scrap(y0, y1, x0, x1, seed, margin=16):
+    part = news[y0:y1, x0:x1]
+    return sheet(part, *tear(*part.shape[:2], margin, seed))
+
+
+def cutout(gray, points, cell, angle, seed, spots=(), border=7):
+    """Фотография, отпечатанная в газете и вырезанная ножницами с белым кантом."""
+    h, w = gray.shape
+    base = paper(h, w, NEWS, seed, 1.4)
+    for spot, color in spots:  # вторая краска легла со сдвигом, как в дешёвой печати
+        base = over(base, color, np.roll(spot, (3, -4), (0, 1)) * 0.92)
+    base = over(base, INK, halftone(gray, cell, angle) * 0.95)
+    shape = cut(points, h, w)
+    grown = smooth(gaussian_filter(cv2.dilate(shape, np.ones((border * 2 + 1,) * 2)), 1.2), 0.35, 0.65)
+    return np.dstack([WHITE * (1 - shape[..., None]) + base * shape[..., None], grown])
+
+
+K = 2.0
+im = load(PHOTOS / "coffee.png", K)
+g = levels(luma(im), 1, 99, 0.85)
+red = np.clip((im[..., 0] - im[..., 1:].max(-1)) * 1.9, 0, 1)
+t = np.linspace(0, 2 * np.pi, 40, endpoint=False)
+saucer = np.c_[279 + 203 * np.cos(t), 204 + 184 * np.sin(t)]
+handle = np.array([[370, 92], [396, 60], [416, 60], [432, 74], [424, 104], [404, 160]])
+rim = np.c_[291 + 121 * np.cos(t), 112 + 97 * np.sin(t)]
+hull = cv2.convexHull(np.float32(np.r_[saucer, handle, rim]))[:, 0]
+glaze = smooth(red, 0.25, 0.5) * smooth(0.42 - im[..., 1], 0, 0.12)  # глазурь красная, а сам кофе — нет
+gy, gx = np.mgrid[: g.shape[0], : g.shape[1]] / K
+glaze *= np.hypot((gx - 291) / 104, (gy - 114) / 82) > 1
+crema = smooth(red, 0.12, 0.3) * (1 - glaze)
+cup = cutout(np.clip(g + glaze * 0.32, 0, 1), hull * K, 7.5, 45, 21, spots=[(crema, rgb("#b5773a")), (glaze, RED)])
+
+im = load(PHOTOS / "chelsea.png", K)
+cat_points = np.array([[37, 0], [100, 0], [215, 0], [330, 0], [403, 2], [380, 45], [366, 82], [364, 130], [345, 180], [322, 222], [290, 262], [245, 284], [190, 288], [130, 272], [80, 235], [45, 190], [30, 130], [36, 70], [30, 30]])
+green = smooth(im[..., 1] - im[..., 2], 0.24, 0.42) * smooth(im[..., 1] - im[..., 0], -0.10, 0.02)
+cat = cutout(levels(luma(im), 1, 99, 1.0), cat_points * K, 7.5, 45, 31, spots=[(green, rgb("#c98a2b"))])
+
+im = load(PHOTOS / "rocket.jpg", K)[: 820]
+rocket_points = np.array([[312, 128], [321, 122], [331, 128], [338, 175], [340, 290], [344, 340], [360, 352], [362, 408], [284, 408], [284, 356], [302, 340], [304, 180]])
+rocket_gray = np.clip(levels(luma(im), 5, 99.7, 0.55), 0, 1)
+rocket = cutout(rocket_gray, rocket_points * K, 6, 45, 41)
+r = rocket[200:, 520:780]
+
+# Круглый «иллюминатор» с далёкими галактиками на месте луны.
+im = luma(load(PHOTOS / "hubble_deep_field.jpg", 1.0))[:860, 70:930]
+side = im.shape[0]
+stars = np.clip(levels(im, 4, 99.2, 0.6) * 1.15 + 0.06, 0, 1)
+moon = cutout(stars, np.c_[0.5 + 0.44 * np.cos(t), 0.5 + 0.44 * np.sin(t)] * side, 7.5, 45, 51)
+
+save("cat.webp", cat[: int(300 * K), int(20 * K) : int(410 * K)], 80, width=420)
+
+stain_a, stain_b, stain_c = ring(1000, 3, 0.37), ring(1000, 8, 0.34), ring(1000, 15, 0.40, gap=False)
+stain = lambda a: np.dstack([np.broadcast_to(COFFEE, (*a.shape, 3)), a])
+save("ring.webp", stain(stain_a), 70, width=640)
+save("ring-2.webp", stain(stain_c), 70, width=640)
+
+
+def block(h, w, color, seed, margin=14):
+    return sheet(paper(h, w, color, seed, 1.6), *tear(h, w, margin, seed))
+
+
+# --- Коллажи -----------------------------------------------------------------
+def collage(h, w):
+    return np.zeros((h, w, 4))
+
+
+# Главный: шапка «Главной» и пустые состояния. Прозрачный фон — ложится на любую тему.
+c = collage(1000, 1500)
+c = paste(c, scrap(0, 640, 0, 1500, 61), 830, 330, -4, 0.82)
+c = paste(c, block(420, 620, RED, 62), 1130, 560, 7)
+c = paste(c, moon, 1130, 330, 12, 0.56)
+c = paste(c, scrap(900, 1500, 20, 780, 63), 470, 640, 5, 0.86)
+c = paste(c, r, 860, 500, -13, 1.02)
+c = paste(c, cat, 330, 380, 6, 0.72)
+c = paste(c, cup, 930, 700, -4, 0.66)
+c = paste(c, stain(stain_a), 560, 760, 0, 0.42, 0)
+c = paste(c, block(66, 300, rgb("#cbb78e"), 64, 6), 1230, 860, -8)
+save("collage.webp", c, 80)
+
+# Вертикальный: вход и регистрация.
+c = np.dstack([paper(1500, 1100, rgb("#8d6a45"), 71, 1.8), np.ones((1500, 1100))])
+c = paste(c, scrap(0, 1500, 0, 1100, 72, 22), 520, 520, 6, 1.0)
+c = paste(c, scrap(640, 1500, 0, 1300, 73, 20), 720, 1180, -7, 0.95)
+c = paste(c, block(560, 760, RED, 74), 700, 760, 5)
+c = paste(c, moon, 830, 420, 0, 0.72)
+c = paste(c, r, 560, 620, 9, 1.35)
+c = paste(c, cat, 300, 890, -7, 0.86)
+c = paste(c, cup, 660, 1130, 6, 0.98)
+c = paste(c, stain(stain_b), 250, 260, 0, 0.62, 0)
+c = paste(c, stain(stain_c), 1010, 1000, 0, 0.5, 0)
+save("poster.webp", c[..., :3], 76)
+
+# --- Логотип: буквы из разных газет -------------------------------------------
+STYLES = [  # фон, краска, наклон, сдвиг по высоте, масштаб
+    (NEWS, INK, -4, 0, 1.0), (RED, WHITE, 5, 14, 0.86), (INK, WHITE, 3, -6, 1.0), (WHITE, INK, -6, 16, 0.86),
+    (rgb("#c9ad7c"), INK, 4, 4, 0.92), (NEWS, RED, -3, -4, 1.0), (INK, NEWS, 7, 20, 0.8),
+]
+tiles, rng = [], np.random.default_rng(81)
+for i, (ground, color, tilt, dy, scale) in enumerate(STYLES):
+    gray = luma(load(RAW / f"letter-{i}.png"))
+    ys, xs = np.where(gray < 0.5)
+    pad = 34
+    gray = np.pad(gray, 60, constant_values=1.0)[ys.min() + 60 - pad : ys.max() + 60 + pad, xs.min() + 60 - pad : xs.max() + 60 + pad]
+    h, w = gray.shape
+    face = over(paper(h, w, ground, 90 + i, 1.6), color, ink(gray, 100 + i, 0.05))
+    if i % 2:  # половина букв вырезана, половина вырвана
+        j = lambda: rng.uniform(2, 13)
+        mask = cut([[j(), j()], [w - j(), j()], [w - j(), h - j()], [j(), h - j()]], h, w)
+        tiles.append((np.dstack([face, mask]), tilt, dy, scale))
+    else:
+        tiles.append((sheet(face, *tear(h, w, 8, 110 + i, 0.8)), tilt, dy, scale))
+width = round(sum(t[0].shape[1] * t[3] for t in tiles) * 0.93) + 60
+c, x = collage(440, width), 26.0
+for item, tilt, dy, scale in tiles:
+    half = item.shape[1] * scale / 2
+    c = paste(c, item, x + half, 215 + dy, tilt, scale, 0.36)
+    x += half * 2 * 0.93
+ys, xs = np.where(c[..., 3] > 0.05)
+logo = c[ys.min() : ys.max(), xs.min() : xs.max()]
+save("logo.webp", logo, 86, width=720)
+item = tiles[0][0]
+icon = paste(collage(400, 400), item, 200, 200, -4, 380 / max(item.shape[:2]) * 0.98, 0.3)
+save("../../../public/favicon.png", icon, width=128)
+
+# --- Детали интерфейса --------------------------------------------------------
+# Рамка-вырезка для border-image: лист 480×480, край 24 px.
+for name, color, seed in [("scrap.webp", rgb("#f8f1e1"), 121), ("scrap-dark.webp", rgb("#2c2016"), 122)]:
+    lh = lw = 480
+    mask, printed = tear(lh, lw, 9, seed, 0.75)
+    face = paper(lh, lw, color, seed, 1.0 if name == "scrap.webp" else 0.7)
+    fiber = WHITE if name == "scrap.webp" else rgb("#6a5440")
+    save(name, np.dstack([np.broadcast_to(fiber, face.shape) * (1 - printed[..., None]) + face * printed[..., None], mask]), 80)
+
+# Маска рваной полосы (низ шапки, край кнопок): белое — видно.
+h, w = 64, 1600
+edge = 30 + 7 * noise(1, w, 2.4, 131)[0] + 1.6 * noise(1, w, 0.9, 132)[0]
+y = np.mgrid[:h, :w][0]
+mask = smooth(edge[None] - y, -0.8, 0.8)
+save("torn-edge.webp", np.dstack([np.ones((h, w, 3)), mask]), 90)
+# Кнопка-полоска: рваные короткие стороны, почти ровные длинные.
+h, w = 132, 640
+mask = tear(h, w, 5, 141, 0.55, "tb")[0] * tear(h, w, 9, 142, 0.9, "lr")[0]
+save("strip.webp", np.dstack([np.ones((h, w, 3)), mask]), 90)
+# Полоса для столбцов графика и линеек: краска легла неровно.
+h, w = 256, 256
+save("ink.webp", np.dstack([np.ones((h, w, 3)), np.clip(0.95 - 0.10 * np.clip(noise(h, w, 1.5, 151), -0.5, 3) - 0.10 * np.clip(noise(h, w, 0.4, 152) - 1.2, 0, 3), 0.45, 1)]), 80)
+
+# --- Иконки: оттиск резинового штампа -----------------------------------------
+gray = luma(load(RAW / "icons.png"))
+h, w = gray.shape
+body = gaussian_filter(gray, 1.6) + 0.10 * noise(h, w, 1.7, 161, 0.004)
+alpha = smooth(0.58 - body, 0, 0.16) * np.clip(1 - 0.16 * np.clip(noise(h, w, 1.4, 162) - 0.6, 0, 3), 0.55, 1)
+names = json.loads((Path(__file__).parent / "icons.json").read_text())
+save("icons.webp", np.dstack([np.ones((h, w, 3)), alpha]), 88, width=96 * len(names))

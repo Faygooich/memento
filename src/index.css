@@ -1,0 +1,289 @@
+@import "tailwindcss";
+@import "@fontsource-variable/golos-text";
+@import "@fontsource/oranienbaum";
+
+@font-face {
+  font-family: "MeMento Poster";
+  src: url("@/assets/memento-poster.woff2") format("woff2");
+  font-display: swap;
+}
+
+/* Дизайн-токены. Описание — docs/DESIGN_SYSTEM.md. Меняются только здесь. */
+:root {
+  color-scheme: light;
+  --bg: #efe5d0;
+  --surface: #f8f1e1;
+  --surface-2: #e3d5b8;
+  --kraft: #d9c39a;
+  --kraft-hover: #cbb283;
+  --line: #cfbd98;
+  --line-strong: #846b49;
+  --ink: #21160e;
+  --ink-2: #5a4634;
+  --accent: #a12a18;
+  --accent-hover: #7f1f11;
+  --accent-soft: #f0d3c0;
+  --on-accent: #fff8ec;
+  --danger: #941b0f;
+  --danger-strip: #941b0f;
+  --danger-soft: #f3cfc2;
+  --star: #8a5206;
+  --photo: #fdfaf2;
+  --paper: url("@/assets/art/paper.webp");
+  --scrap: url("@/assets/art/scrap.webp");
+  --stain: 0.55;
+  --shadow: 1px 2px 2px rgb(22 13 6 / 0.28), 3px 7px 16px rgb(22 13 6 / 0.2);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #1d140d;
+    --surface: #2c2016;
+    --surface-2: #3a2b1e;
+    --kraft: #54402c;
+    --kraft-hover: #664f37;
+    --line: #4a3828;
+    --line-strong: #9a8063;
+    --ink: #f3e8d3;
+    --ink-2: #c6b193;
+    --accent: #f0896b;
+    --accent-hover: #f6a48c;
+    --accent-soft: #4d271b;
+    --on-accent: #240c05;
+    --danger: #ff9d8a;
+    --danger-strip: #ff9d8a;
+    --danger-soft: #4a1d15;
+    --star: #eeb04c;
+    --photo: #d9ccb4;
+    --paper: url("@/assets/art/paper-dark.webp");
+    --scrap: url("@/assets/art/scrap-dark.webp");
+    --stain: 0.8;
+    --shadow: 1px 2px 2px rgb(0 0 0 / 0.5), 3px 8px 18px rgb(0 0 0 / 0.45);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1d140d;
+  --surface: #2c2016;
+  --surface-2: #3a2b1e;
+  --kraft: #54402c;
+  --kraft-hover: #664f37;
+  --line: #4a3828;
+  --line-strong: #9a8063;
+  --ink: #f3e8d3;
+  --ink-2: #c6b193;
+  --accent: #f0896b;
+  --accent-hover: #f6a48c;
+  --accent-soft: #4d271b;
+  --on-accent: #240c05;
+  --danger: #ff9d8a;
+  --danger-strip: #ff9d8a;
+  --danger-soft: #4a1d15;
+  --star: #eeb04c;
+  --photo: #d9ccb4;
+  --paper: url("@/assets/art/paper-dark.webp");
+  --scrap: url("@/assets/art/scrap-dark.webp");
+  --stain: 0.8;
+  --shadow: 1px 2px 2px rgb(0 0 0 / 0.5), 3px 8px 18px rgb(0 0 0 / 0.45);
+}
+
+@theme inline {
+  --font-sans: "Golos Text Variable", system-ui, sans-serif;
+  --font-display: "MeMento Poster", "Golos Text Variable", sans-serif;
+  --font-headline: "Oranienbaum", Georgia, serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-kraft: var(--kraft);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-star: var(--star);
+  --shadow-raised: var(--shadow);
+  --radius-cover: 1px;
+  --radius-control: 2px;
+  --text-display: clamp(3rem, 2.2rem + 3.4vw, 5rem);
+  --text-display--line-height: 0.88;
+  --text-heading: 1.875rem;
+  --text-heading--line-height: 1.1;
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    min-height: 100dvh;
+  }
+  button,
+  select,
+  [role="button"],
+  [role^="menuitem"] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  ::placeholder {
+    color: var(--ink-2);
+    opacity: 1;
+  }
+}
+
+@layer base {
+  body {
+    position: relative;
+    isolation: isolate;
+    background-image: var(--paper);
+  }
+  /* Следы от чашек на столе: только фон, под содержимым. */
+  body::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      url("@/assets/art/ring.webp") right -9rem top 6rem / 26rem no-repeat,
+      url("@/assets/art/ring-2.webp") left -11rem bottom 1rem / 26rem no-repeat;
+    opacity: var(--stain);
+    pointer-events: none;
+  }
+  @media (width < 48rem) {
+    body::before {
+      background-position:
+        right -7rem top 5rem,
+        left -8rem bottom 4rem;
+      background-size: 17rem;
+    }
+  }
+  /* Иконка: растровый оттиск из ленты, окрашенный цветом текста. */
+  .icon {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 1.25em;
+    height: 1.25em;
+    background: currentColor;
+    mask: url("@/assets/art/icons.webp") calc(var(--i) / var(--n) * 100%) 0 / auto 100% no-repeat;
+  }
+}
+
+/* Вырезка: лист с рваными краями. Держит панели, диалоги, меню. */
+@utility clipping {
+  border: 14px solid transparent;
+  border-image: var(--scrap) 24 fill / 14px / 2px stretch;
+  filter: drop-shadow(1px 2px 1px rgb(22 13 6 / 0.3)) drop-shadow(3px 8px 12px rgb(22 13 6 / 0.25));
+}
+
+/* Бумажная полоска с рваными краями: кнопки и уведомления. Цвет — переменная --strip. */
+@utility strip {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -1px -3px;
+    z-index: -1;
+    background: var(--strip);
+    mask: url("@/assets/art/strip.webp") center / 100% 100% no-repeat;
+    transition: background-color 0.15s;
+  }
+}
+
+/* Рваный край шапки и нижней панели. */
+@utility torn-below {
+  background: var(--surface) var(--paper);
+  background-blend-mode: soft-light;
+  filter: drop-shadow(0 2px 2px rgb(22 13 6 / 0.3));
+  &::after {
+    content: "";
+    position: absolute;
+    inset: calc(100% - 1px) 0 auto;
+    height: 20px;
+    background: inherit;
+    background-blend-mode: inherit;
+    mask: url("@/assets/art/torn-edge.webp") 0 0 / 700px 28px repeat-x;
+    pointer-events: none;
+  }
+}
+@utility torn-above {
+  background: var(--surface) var(--paper);
+  background-blend-mode: soft-light;
+  filter: drop-shadow(0 -2px 2px rgb(22 13 6 / 0.3));
+  &::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 calc(100% - 1px);
+    height: 16px;
+    background: inherit;
+    background-blend-mode: inherit;
+    mask: url("@/assets/art/torn-edge.webp") 0 100% / 560px 24px repeat-x;
+    transform: scaleY(-1);
+    pointer-events: none;
+  }
+}
+
+/* Обложка напечатана как фотокарточка с белым кантом. */
+@utility photo {
+  border: 3px solid var(--photo);
+  background-clip: padding-box;
+}
+/* …и приклеена к странице чуть неровно. Текст под ней не наклоняется. */
+@utility pasted {
+  box-shadow: var(--shadow);
+  rotate: -0.7deg;
+  transition: rotate 0.15s;
+  li:nth-child(3n + 2) & {
+    rotate: 0.9deg;
+  }
+  li:nth-child(4n + 3) & {
+    rotate: -1.3deg;
+  }
+  :is(a:hover, a:focus-visible) & {
+    rotate: 0deg;
+  }
+}
+
+/* Краска, которая легла неровно: столбцы графиков. */
+@utility inked {
+  mask: url("@/assets/art/ink.webp");
+}
+
+/* Заглушка вместо обложки: афиша в одну краску. Цвет задаёт категория (--hue). */
+@utility cover-placeholder {
+  background: oklch(0.44 0.095 var(--hue)) url("@/assets/art/paper.webp");
+  background-blend-mode: multiply;
+  color: #fbf2df;
+}
+
+@media (forced-colors: active) {
+  .icon {
+    background: CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

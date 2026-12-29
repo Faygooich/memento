@@ -1,0 +1,88 @@
+import { Star, StarFilled } from "@/components/icons";
+import { useRef, useState, type KeyboardEvent } from "react";
+import { formatRating } from "@/domain/format";
+import { RATING_VALUES } from "@/domain/rating";
+import { cn } from "@/lib/cn";
+import { Button } from "./ui/Button";
+import { PopoverContent, PopoverRoot, PopoverTrigger } from "./ui/Menu";
+
+interface Props {
+  value: number | null;
+  onChange: (rating: number | null) => void;
+  context: string;
+  compact?: boolean;
+  className?: string;
+}
+
+const COLUMNS = 5;
+const wholes = RATING_VALUES.filter(Number.isInteger);
+const halves = RATING_VALUES.filter((v) => !Number.isInteger(v));
+
+export function RatingPicker({ value, onChange, context, compact, className }: Props) {
+  const [open, setOpen] = useState(false);
+  const grid = useRef<HTMLDivElement>(null);
+
+  function choose(next: number | null) {
+    setOpen(false);
+    if (next !== value) onChange(next);
+  }
+
+  // Стрелки ходят по сетке, чтобы не нажимать Tab 19 раз.
+  function onKeyDown(event: KeyboardEvent) {
+    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: COLUMNS, ArrowUp: -COLUMNS }[event.key];
+    if (!step) return;
+    const buttons = [...grid.current!.querySelectorAll("button")];
+    const next = buttons[buttons.indexOf(document.activeElement as HTMLButtonElement) + step];
+    if (next) {
+      event.preventDefault();
+      next.focus();
+    }
+  }
+
+  const cell = (rating: number) => (
+    <button
+      key={rating}
+      type="button"
+      onClick={() => choose(rating)}
+      aria-pressed={rating === value}
+      className={cn(
+        "h-10 rounded-control tabular-nums",
+        rating === value ? "bg-accent font-semibold text-on-accent" : "bg-surface-2 hover:bg-accent-soft",
+      )}
+    >
+      {formatRating(rating)}
+    </button>
+  );
+
+  return (
+    <PopoverRoot open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        aria-label={`Моя оценка «${context}»: ${value === null ? (compact ? "нет" : "поставить оценку") : `${formatRating(value)}${compact ? "" : " из 10"}`}`}
+        className={cn(
+          "inline-flex items-center rounded-control transition-colors",
+          compact
+            ? "h-9 min-w-9 justify-center gap-1 px-2 text-sm tabular-nums hover:bg-surface-2"
+            : "h-11 justify-between gap-2 border border-line-strong bg-surface px-3 hover:border-ink-2",
+          className,
+        )}
+      >
+        {value === null ? <Star className="size-4 text-ink-2" /> : <StarFilled className="size-4 text-star" />}
+        {value !== null && <span className={cn("font-semibold", !compact && "text-lg")}>{formatRating(value)}</span>}
+        {/* Пробел нужен, чтобы видимый текст читался как «9 из 10» и совпадал с подписью. */ " "}
+        {!compact && <span className="mr-auto text-ink-2">{value === null ? "Поставить оценку" : "из 10"}</span>}
+      </PopoverTrigger>
+      <PopoverContent aria-label={`Оценка «${context}»`} className="w-72">
+        <div ref={grid} onKeyDown={onKeyDown} className="grid grid-cols-5 gap-1">
+          {wholes.map(cell)}
+          <p className="col-span-5 mt-1.5 text-sm text-ink-2">Точнее, с половинкой</p>
+          {halves.map(cell)}
+        </div>
+        {value !== null && (
+          <Button size="sm" variant="ghost" className="mt-2 w-full" onClick={() => choose(null)}>
+            Убрать оценку
+          </Button>
+        )}
+      </PopoverContent>
+    </PopoverRoot>
+  );
+}

@@ -1,0 +1,155 @@
+import { StickyNote } from "@/components/icons";
+import { Link } from "react-router";
+import { MEDIA } from "@/domain/media";
+import { formatYear } from "@/domain/format";
+import type { LibraryItem } from "@/domain/schemas";
+import { cn } from "@/lib/cn";
+import { Cover } from "./Cover";
+import { RatingPicker } from "./RatingPicker";
+import { StatusPicker } from "./StatusPicker";
+import { usePersonalFields, WorkMenu } from "./WorkActions";
+
+export type View = "grid" | "list";
+
+interface ItemProps {
+  item: LibraryItem;
+  onRemoveFromCollection?: () => void;
+}
+
+const subtitle = (item: LibraryItem) =>
+  [MEDIA[item.media_type].label, item.release_year !== null && formatYear(item.release_year)]
+    .filter(Boolean)
+    .join(", ");
+
+export const gridClass =
+  "grid grid-cols-[repeat(auto-fill,minmax(min(10rem,28vw),1fr))] gap-x-4 gap-y-6 max-sm:gap-x-3";
+
+function WorkCard({ item, onRemoveFromCollection }: ItemProps) {
+  const personal = usePersonalFields(item.work_id, item);
+  return (
+    <li className="group relative flex min-w-0 flex-col">
+      <Link to={`/work/${item.work_id}`} className="flex flex-col rounded-cover">
+        <Cover title={item.display_title} mediaType={item.media_type} url={item.cover_url} className="pasted" />
+        <span className="mt-2 line-clamp-2 leading-snug font-medium break-words" title={item.display_title}>
+          {item.display_title}
+        </span>
+        <span className="truncate text-sm text-ink-2">{subtitle(item)}</span>
+      </Link>
+      <div className="mt-0.5 -ml-2 flex items-center">
+        <StatusPicker
+          compact
+          value={personal.status}
+          context={item.display_title}
+          onChange={(status) => personal.change({ status })}
+        />
+        <RatingPicker
+          compact
+          value={personal.rating}
+          context={item.display_title}
+          onChange={(personal_rating) => personal.change({ personal_rating })}
+        />
+      </div>
+      <WorkMenu
+        item={item}
+        onRemoveFromCollection={onRemoveFromCollection}
+        className="absolute top-1.5 right-1.5 bg-[#160d06]/75 text-[#fff8ec] opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-[#160d06] data-[state=open]:opacity-100 pointer-coarse:opacity-100"
+      />
+    </li>
+  );
+}
+
+function WorkRow({ item, onRemoveFromCollection }: ItemProps) {
+  const personal = usePersonalFields(item.work_id, item);
+  return (
+    <li className="flex items-center gap-3 border-b border-line py-2 last:border-0">
+      <Link to={`/work/${item.work_id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-cover">
+        <span className="w-10 shrink-0">
+          <Cover title={item.display_title} mediaType={item.media_type} url={item.cover_url} size="small" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="line-clamp-2 leading-snug font-medium break-words">{item.display_title}</span>
+          <span className="block truncate text-sm text-ink-2">
+            {subtitle(item)}
+            {item.genres.length > 0 && <span className="max-sm:hidden"> · {item.genres.slice(0, 3).join(", ")}</span>}
+          </span>
+        </span>
+        {item.has_notes && (
+          <StickyNote className="size-4 shrink-0 text-ink-2 max-sm:hidden" aria-label="Есть заметка" />
+        )}
+      </Link>
+      <div className="flex shrink-0 items-center">
+        <StatusPicker
+          compact
+          value={personal.status}
+          context={item.display_title}
+          onChange={(status) => personal.change({ status })}
+        />
+        <RatingPicker
+          compact
+          className="w-14"
+          value={personal.rating}
+          context={item.display_title}
+          onChange={(personal_rating) => personal.change({ personal_rating })}
+        />
+        <WorkMenu
+          item={item}
+          onRemoveFromCollection={onRemoveFromCollection}
+          className="text-ink-2 hover:bg-surface-2 hover:text-ink"
+        />
+      </div>
+    </li>
+  );
+}
+
+interface ListProps {
+  items: LibraryItem[];
+  view: View;
+  label: string;
+  /** Данные обновляются: старые остаются на месте, но приглушаются. */
+  stale?: boolean;
+  onRemoveFromCollection?: (workId: string) => void;
+}
+
+export function WorkItems({ items, view, label, stale, onRemoveFromCollection }: ListProps) {
+  const Item = view === "grid" ? WorkCard : WorkRow;
+  return (
+    <ul
+      aria-label={label}
+      aria-busy={stale || undefined}
+      className={cn("transition-opacity", view === "grid" && gridClass, stale && "opacity-60")}
+    >
+      {items.map((item) => (
+        <Item
+          key={item.work_id}
+          item={item}
+          onRemoveFromCollection={onRemoveFromCollection && (() => onRemoveFromCollection(item.work_id))}
+        />
+      ))}
+    </ul>
+  );
+}
+
+/** Место под сетку на время первой загрузки: столько же, сколько займут карточки, без ложного прогресса. */
+export function WorkItemsSkeleton({ view, count = 12 }: { view: View; count?: number }) {
+  return (
+    <div role="status">
+      <span className="sr-only">Загружаем…</span>
+      <div aria-hidden className={cn(view === "grid" && gridClass)}>
+        {Array.from({ length: count }, (_, i) =>
+          view === "grid" ? (
+            <div key={i}>
+              <div className="aspect-2/3 bg-surface-2" />
+              <div className="mt-2 h-4 w-3/4 rounded bg-surface-2" />
+              <div className="mt-2 h-3 w-1/2 rounded bg-surface-2" />
+            </div>
+          ) : (
+            <div key={i} className="flex items-center gap-3 border-b border-line py-2">
+              <div className="h-15 w-10 rounded-cover bg-surface-2" />
+              <div className="h-4 w-1/3 rounded bg-surface-2" />
+            </div>
+          ),
+        )}
+      </div>
+    </div>
+  );
+}
