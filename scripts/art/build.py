@@ -146,6 +146,38 @@ def ring(size, seed, radius=0.4, gap=True):
     return np.clip(a, 0, 0.85) * smooth(0.5 - r, 0, 0.02)
 
 
+def spill(size, seed):
+    """Маленькую чашку поставили дважды и пролили: два сцепленных разорванных следа, лужица и дорожка капель."""
+    rng = np.random.default_rng(seed)
+    out = np.zeros((size, size))
+    for k, top, left, s, r in ((0.60, 0.03, 0.05, 41, 0.42), (0.56, 0.30, 0.25, 58, 0.43)):
+        a, y, x = ring(int(size * k), s, r), int(size * top), int(size * left)
+        spot = out[y : y + a.shape[0], x : x + a.shape[1]]
+        spot[:] = 1 - (1 - spot) * (1 - a)
+    y, x = np.mgrid[:size, :size] / size
+    rough = 0.004 * noise(size, size, 4, seed + 1, 2 / size)
+    blot = np.clip(1 + 0.35 * noise(size, size, 3, seed + 2, 2 / size), 0.2, 1.8)
+
+    def puddle(cy, cx, radius, stretch=1.0, turn=0.0):
+        """Высохшая капля: тёмный край, светлая середина, неровный контур."""
+        nonlocal out
+        u = (x - cx) * np.cos(turn) + (y - cy) * np.sin(turn)
+        v = -(x - cx) * np.sin(turn) + (y - cy) * np.cos(turn)
+        t, p = np.arctan2(v, u), rng.uniform(0, 6.28, 2)
+        edge = radius * (1 + 0.07 * np.sin(2 * t + p[0]) + 0.05 * np.sin(3 * t + p[1]))
+        d = np.hypot(u / stretch, v) - edge + rough * min(1, radius / 0.04)
+        a = (0.11 + 0.10 * np.exp(-np.abs(d) / 0.02)) * smooth(-d, -0.002, 0.004) * blot + 0.42 * np.exp(-((d / 0.003) ** 2))
+        out = 1 - (1 - out) * (1 - a)
+
+    puddle(0.80, 0.30, 0.062, 1.35, -0.5)
+    for i in range(9):  # брызги летят от лужицы вверх и вправо, мельчая
+        k = (i + 1) / 9
+        puddle(0.80 - 0.02 * i + rng.normal(0, 0.018), 0.44 + 0.055 * i, 0.017 * (1.15 - k), 1.5, -0.35)
+    for _ in range(12):
+        puddle(rng.uniform(0.06, 0.94), rng.uniform(0.06, 0.94), rng.uniform(0.0015, 0.005))
+    return np.clip(out, 0, 0.85)
+
+
 def save(name, arr, quality=82, **options):
     data = (np.clip(arr, 0, 1) * 255 + 0.5).astype(np.uint8)
     image = Image.fromarray(data)
@@ -266,7 +298,7 @@ save("cat.webp", lying[ys.min() : ys.max(), xs.min() : xs.max()], 80, width=640)
 stain_a, stain_b, stain_c = ring(1000, 3, 0.37), ring(1000, 8, 0.34), ring(1000, 15, 0.40, gap=False)
 stain = lambda a: np.dstack([np.broadcast_to(COFFEE, (*a.shape, 3)), a])
 save("ring.webp", stain(stain_a), 70, width=640)
-save("ring-2.webp", stain(stain_c), 70, width=640)
+save("spill.webp", stain(spill(1000, 27)), 70, width=640)
 
 
 def block(h, w, color, seed, margin=14):

@@ -71,6 +71,8 @@ for (const [scheme, width] of [
     await page.goto("/collections");
     await page.getByRole("button", { name: "Новая коллекция" }).click();
     await page.getByRole("radio", { name: /Умная/ }).check();
+    // Лист диалога — картинка, и axe меряет текст по затемнению за окном. Подкладываем цвет той же бумаги.
+    await page.addStyleTag({ content: "[role=dialog] { background: var(--surface) !important }" });
     await check("конструктор");
   });
 }

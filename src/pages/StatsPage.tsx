@@ -206,16 +206,19 @@ function Columns({ buckets, unit }: { buckets: Bucket[]; unit: typeof WORKS }) {
           </span>
         ))}
       </div>
-      <table className="sr-only">
-        <tbody>
-          {buckets.map((b) => (
-            <tr key={b.key}>
-              <th scope="row">{b.title}</th>
-              <td>{b.value}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {/* Скрывает обёртка: сама таблица не сжимается и удлиняла бы страницу. */}
+      <div className="sr-only">
+        <table>
+          <tbody>
+            {buckets.map((b) => (
+              <tr key={b.key}>
+                <th scope="row">{b.title}</th>
+                <td>{b.value}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

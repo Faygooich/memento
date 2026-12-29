@@ -180,26 +180,33 @@
   body {
     position: relative;
     isolation: isolate;
-    background-image: var(--paper);
   }
-  /* Следы от чашек на столе: только фон, под содержимым. */
-  body::before {
+  /* Стол под страницей: бумага и два разных кофейных следа. Он неподвижен, поэтому одинаков на всех
+     вкладках, какой бы длины ни была страница. */
+  body::before,
+  body::after {
     content: "";
-    position: absolute;
+    position: fixed;
     inset: 0;
+    height: 100lvh;
     z-index: -1;
-    background:
-      url("@/assets/art/ring.webp") right -9rem top 6rem / 26rem no-repeat,
-      url("@/assets/art/ring-2.webp") left -11rem bottom 1rem / 26rem no-repeat;
-    opacity: var(--stain);
     pointer-events: none;
   }
+  body::before {
+    background: var(--paper);
+  }
+  body::after {
+    background:
+      url("@/assets/art/ring.webp") right -9rem top 6rem / 26rem no-repeat,
+      url("@/assets/art/spill.webp") left -5rem bottom 1rem / 21rem no-repeat;
+    opacity: var(--stain);
+  }
   @media (width < 48rem) {
-    body::before {
+    body::after {
       background-position:
         right -7rem top 5rem,
-        left -8rem bottom 4rem;
-      background-size: 17rem;
+        left -5rem bottom 6rem;
+      background-size: 17rem, 14rem;
     }
   }
   /* Иконка: растровый оттиск из ленты, окрашенный цветом текста. */

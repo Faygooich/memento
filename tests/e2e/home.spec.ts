@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures.ts";
+import { expect, seed, test } from "./fixtures.ts";
 
 test("первая полоса: слоган в три строки, кот не лежит на категориях", async ({ anonymous: page, user: _user }) => {
   await page.goto("/");
@@ -26,4 +26,25 @@ test("первая полоса: слоган в три строки, кот н�
     const apart = a.x + a.width <= b.x + 1 || a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1;
     expect.soft(apart, `кот поверх категорий, ${width}px`).toBe(true);
   }
+});
+
+test("фон одинаков на всех вкладках, какой бы длины они ни были", async ({ anonymous: page, user }) => {
+  await seed(user, [{ display_title: "Сталкер" }]);
+  await page.setViewportSize({ width: 1600, height: 900 });
+  const backdrops: string[] = [];
+  for (const path of ["/library", "/collections", "/stats", "/settings"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    // Ниже последнего блока страница не продолжается пустой полосой.
+    const tail = await page.evaluate(
+      () => document.documentElement.scrollHeight - document.body.getBoundingClientRect().height,
+    );
+    expect.soft(tail, `пустая полоса под страницей ${path}`).toBeLessThanOrEqual(1);
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    // Остаётся только фон: содержимое скрыто, но длину страницы не меняет.
+    await page.addStyleTag({ content: "#root { visibility: hidden } #root * { visibility: hidden !important }" });
+    backdrops.push((await page.screenshot()).toString("base64"));
+  }
+  expect(new Set(backdrops).size, "разных фонов").toBe(1);
 });
