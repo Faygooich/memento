@@ -28,22 +28,16 @@ const subtitle = (item: LibraryItem) =>
     .filter(Boolean)
     .join(", ");
 
-/** Оценка каталога, откуда взято произведение. Тесно — укорачивается имя, а не число. */
+/** Оценка каталога, откуда взято произведение: тихое число за своей оценкой. Чьё оно — в подсказке. */
 function SiteRating({ rating, className }: { rating: LibraryItem["site_rating"]; className?: string }) {
   const value = rating && ofTen(rating.score, rating.scale_max);
   if (!rating || value === null) return null;
-  const name = PROVIDERS[rating.provider] ?? rating.provider;
+  const name = `${PROVIDERS[rating.provider] ?? rating.provider}: ${formatRating(value)} из 10`;
   return (
-    <p
-      title={`${name}: ${formatRating(value)} из 10`}
-      className={cn(
-        "flex min-w-0 gap-1.5 text-sm text-ink-2 max-sm:gap-1 max-sm:text-xs max-sm:tracking-tight",
-        className,
-      )}
-    >
-      <span className="truncate">{name}</span>
-      <span className="font-semibold tabular-nums">{formatRating(value)}</span>
-    </p>
+    <span title={name} className={cn("text-sm text-ink-2 tabular-nums", className)}>
+      <span className="sr-only">{name}</span>
+      <span aria-hidden>{formatRating(value)}</span>
+    </span>
   );
 }
 
@@ -82,9 +76,9 @@ function WorkCard({ item, friends, onRemoveFromCollection }: ItemProps) {
           context={item.display_title}
           onChange={(personal_rating) => personal.change({ personal_rating })}
         />
+        <SiteRating rating={item.site_rating} className="ml-1" />
       </div>
-      <SiteRating rating={item.site_rating} />
-      <FriendMarks marks={friends} className="mt-1.5" />
+      <FriendMarks marks={friends} className="mt-1" />
       <WorkMenu
         item={item}
         onRemoveFromCollection={onRemoveFromCollection}
@@ -99,8 +93,8 @@ function WorkRow({ item, friends, onRemoveFromCollection }: ItemProps) {
   const href = `/work/${item.work_id}`;
   const morph = useViewTransitionState(href);
   return (
-    <li className="flex items-center gap-x-3 gap-y-1.5 border-b border-line py-2 last:border-0 max-sm:flex-wrap">
-      <Link to={href} viewTransition className="flex min-w-0 flex-1 items-center gap-3 rounded-cover">
+    <li className="flex items-center gap-x-3 gap-y-1.5 max-[22rem]:gap-x-2 border-b border-line py-2 last:border-0 max-sm:flex-wrap">
+      <Link to={href} viewTransition className="flex min-w-0 flex-1 items-center gap-3 rounded-cover max-[22rem]:gap-2">
         <span className="w-10 shrink-0">
           <Cover
             title={item.display_title}
@@ -121,12 +115,10 @@ function WorkRow({ item, friends, onRemoveFromCollection }: ItemProps) {
           <StickyNote className="size-4 shrink-0 text-ink-2 max-sm:hidden" aria-label="Есть заметка" />
         )}
       </Link>
-      {(item.site_rating || friends) && (
-        <div className="flex shrink-0 items-center gap-x-4 gap-y-1.5 max-sm:order-1 max-sm:basis-full max-sm:flex-wrap max-sm:pl-13">
-          <FriendMarks marks={friends} />
-          <SiteRating rating={item.site_rating} />
-        </div>
-      )}
+      <FriendMarks
+        marks={friends}
+        className="shrink-0 max-sm:order-1 max-sm:basis-full max-sm:pl-13 max-[22rem]:pl-12"
+      />
       <div className="flex shrink-0 items-center">
         <StatusPicker
           compact
@@ -136,11 +128,15 @@ function WorkRow({ item, friends, onRemoveFromCollection }: ItemProps) {
         />
         <RatingPicker
           compact
-          className="w-14"
+          className="w-14 max-[22rem]:w-12 max-[22rem]:px-1"
           value={personal.rating}
           context={item.display_title}
           onChange={(personal_rating) => personal.change({ personal_rating })}
         />
+        {/* Место занято и без оценки: иначе столбцы соседних строк не совпадут. */}
+        <span className="w-7 text-right">
+          <SiteRating rating={item.site_rating} />
+        </span>
         <WorkMenu
           item={item}
           onRemoveFromCollection={onRemoveFromCollection}
