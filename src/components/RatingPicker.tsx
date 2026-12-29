@@ -20,11 +20,15 @@ const halves = RATING_VALUES.filter((v) => !Number.isInteger(v));
 
 export function RatingPicker({ value, onChange, context, compact, className }: Props) {
   const [open, setOpen] = useState(false);
+  // Растёт с каждой новой оценкой: сменившийся key заново проигрывает удар штампа.
+  const [stamps, setStamps] = useState(0);
   const grid = useRef<HTMLDivElement>(null);
 
   function choose(next: number | null) {
     setOpen(false);
-    if (next !== value) onChange(next);
+    if (next === value) return;
+    setStamps((n) => n + 1);
+    onChange(next);
   }
 
   // Стрелки ходят по сетке, чтобы не нажимать Tab 19 раз.
@@ -46,7 +50,7 @@ export function RatingPicker({ value, onChange, context, compact, className }: P
       onClick={() => choose(rating)}
       aria-pressed={rating === value}
       className={cn(
-        "h-10 rounded-control tabular-nums",
+        "h-10 rounded-control tabular-nums transition-[background-color,scale] duration-100 active:scale-90",
         rating === value ? "bg-accent font-semibold text-on-accent" : "bg-surface-2 hover:bg-accent-soft",
       )}
     >
@@ -66,7 +70,9 @@ export function RatingPicker({ value, onChange, context, compact, className }: P
           className,
         )}
       >
-        {value === null ? <Star className="size-4 text-ink-2" /> : <StarFilled className="size-4 text-star" />}
+        <span key={stamps} className={cn("grid", stamps > 0 && value !== null && "animate-stamp")}>
+          {value === null ? <Star className="size-4 text-ink-2" /> : <StarFilled className="size-4 text-star" />}
+        </span>
         {value !== null && <span className={cn("font-semibold", !compact && "text-lg")}>{formatRating(value)}</span>}
         {/* Пробел нужен, чтобы видимый текст читался как «9 из 10» и совпадал с подписью. */ " "}
         {!compact && <span className="mr-auto text-ink-2">{value === null ? "Поставить оценку" : "из 10"}</span>}

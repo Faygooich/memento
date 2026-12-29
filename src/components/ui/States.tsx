@@ -13,7 +13,7 @@ export function EmptyState({ title, children, actions }: { title: string; childr
         {children && <div className="max-w-prose text-ink-2">{children}</div>}
         {actions && <div className="mt-1 flex flex-wrap gap-2">{actions}</div>}
       </div>
-      <img src={cat} alt="" width={420} height={323} className="w-44 -rotate-3 drop-shadow-lg sm:w-60" />
+      <img src={cat} alt="" width={420} height={323} className="w-44 -rotate-3 animate-land drop-shadow-lg sm:w-60" />
     </div>
   );
 }
@@ -44,7 +44,7 @@ export function ErrorState({
 
 export function Loading({ label = "Загружаем…", className }: { label?: string; className?: string }) {
   return (
-    <p role="status" className={cn("flex items-center gap-2.5 py-10 text-ink-2", className)}>
+    <p role="status" className={cn("flex animate-appear items-center gap-2.5 py-10 text-ink-2", className)}>
       <LoaderCircle className="size-5 animate-spin" aria-hidden /> {label}
     </p>
   );

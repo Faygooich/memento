@@ -1,9 +1,11 @@
 import { StickyNote } from "@/components/icons";
-import { Link } from "react-router";
+import { useRef } from "react";
+import { Link, useViewTransitionState } from "react-router";
 import { MEDIA } from "@/domain/media";
 import { formatYear } from "@/domain/format";
 import type { LibraryItem } from "@/domain/schemas";
 import { cn } from "@/lib/cn";
+import { useSettlingList } from "@/lib/motion";
 import { Cover } from "./Cover";
 import { RatingPicker } from "./RatingPicker";
 import { StatusPicker } from "./StatusPicker";
@@ -26,10 +28,18 @@ export const gridClass =
 
 function WorkCard({ item, onRemoveFromCollection }: ItemProps) {
   const personal = usePersonalFields(item.work_id, item);
+  const href = `/work/${item.work_id}`;
+  const morph = useViewTransitionState(href);
   return (
     <li className="group relative flex min-w-0 flex-col">
-      <Link to={`/work/${item.work_id}`} className="flex flex-col rounded-cover">
-        <Cover title={item.display_title} mediaType={item.media_type} url={item.cover_url} className="pasted" />
+      <Link to={href} viewTransition className="flex flex-col rounded-cover">
+        <Cover
+          title={item.display_title}
+          mediaType={item.media_type}
+          url={item.cover_url}
+          morph={morph}
+          className="pasted"
+        />
         <span className="mt-2 line-clamp-2 leading-snug font-medium break-words" title={item.display_title}>
           {item.display_title}
         </span>
@@ -52,7 +62,7 @@ function WorkCard({ item, onRemoveFromCollection }: ItemProps) {
       <WorkMenu
         item={item}
         onRemoveFromCollection={onRemoveFromCollection}
-        className="absolute top-1.5 right-1.5 bg-[#160d06]/75 text-[#fff8ec] opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-[#160d06] data-[state=open]:opacity-100 pointer-coarse:opacity-100"
+        className="absolute top-1.5 right-1.5 bg-[#160d06]/75 text-[#fff8ec] opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-[#160d06] data-[state=open]:opacity-100 pointer-coarse:opacity-100"
       />
     </li>
   );
@@ -60,11 +70,19 @@ function WorkCard({ item, onRemoveFromCollection }: ItemProps) {
 
 function WorkRow({ item, onRemoveFromCollection }: ItemProps) {
   const personal = usePersonalFields(item.work_id, item);
+  const href = `/work/${item.work_id}`;
+  const morph = useViewTransitionState(href);
   return (
     <li className="flex items-center gap-3 border-b border-line py-2 last:border-0">
-      <Link to={`/work/${item.work_id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-cover">
+      <Link to={href} viewTransition className="flex min-w-0 flex-1 items-center gap-3 rounded-cover">
         <span className="w-10 shrink-0">
-          <Cover title={item.display_title} mediaType={item.media_type} url={item.cover_url} size="small" />
+          <Cover
+            title={item.display_title}
+            mediaType={item.media_type}
+            url={item.cover_url}
+            size="small"
+            morph={morph}
+          />
         </span>
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 leading-snug font-medium break-words">{item.display_title}</span>
@@ -112,8 +130,11 @@ interface ListProps {
 
 export function WorkItems({ items, view, label, stale, onRemoveFromCollection }: ListProps) {
   const Item = view === "grid" ? WorkCard : WorkRow;
+  const list = useRef<HTMLUListElement>(null);
+  useSettlingList(list, items, view === "grid" ? "cards" : "rows");
   return (
     <ul
+      ref={list}
       aria-label={label}
       aria-busy={stale || undefined}
       className={cn("transition-opacity", view === "grid" && gridClass, stale && "opacity-60")}
@@ -134,7 +155,7 @@ export function WorkItemsSkeleton({ view, count = 12 }: { view: View; count?: nu
   return (
     <div role="status">
       <span className="sr-only">Загружаем…</span>
-      <div aria-hidden className={cn(view === "grid" && gridClass)}>
+      <div aria-hidden className={cn("animate-drying", view === "grid" && gridClass)}>
         {Array.from({ length: count }, (_, i) =>
           view === "grid" ? (
             <div key={i}>

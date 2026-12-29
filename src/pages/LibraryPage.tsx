@@ -108,7 +108,7 @@ export function ViewToggle({ view, onChange }: { view: View; onChange: (view: Vi
       title={label}
       onClick={() => onChange(value)}
       className={cn(
-        "grid size-10 place-items-center rounded-control [&_.icon]:size-4.5",
+        "grid size-10 place-items-center rounded-control transition-colors [&_.icon]:size-4.5",
         view === value ? "bg-surface text-accent shadow-sm" : "text-ink-2 hover:text-ink",
       )}
     >
@@ -160,7 +160,7 @@ function FilterButton({ label, count, children }: { label: string; count: number
     <PopoverRoot>
       <PopoverTrigger
         className={cn(
-          "inline-flex h-11 items-center gap-1.5 rounded-control border px-3.5 font-medium transition-colors",
+          "group/trigger inline-flex h-11 items-center gap-1.5 rounded-control border px-3.5 font-medium transition-colors",
           count
             ? "border-accent bg-accent-soft text-accent"
             : "border-line-strong/50 bg-surface hover:border-line-strong",
@@ -168,7 +168,10 @@ function FilterButton({ label, count, children }: { label: string; count: number
       >
         {label}
         {count > 0 && <span className="tabular-nums">{count}</span>}
-        <ChevronDown className="size-4" aria-hidden />
+        <ChevronDown
+          className="size-4 transition-[rotate] duration-200 group-data-[state=open]/trigger:rotate-180"
+          aria-hidden
+        />
       </PopoverTrigger>
       <PopoverContent aria-label={`Фильтр: ${label.toLowerCase()}`} className="w-72">
         {children}
@@ -305,7 +308,10 @@ export function SortSelect({
         title={info[sort.dir]}
         onClick={() => onChange({ by: sort.by, dir: next })}
       >
-        <ArrowDownUp aria-hidden className={cn("transition-transform", sort.dir === "asc" && "-scale-y-100")} />
+        <ArrowDownUp
+          aria-hidden
+          className={cn("transition-[scale] duration-300 ease-settle", sort.dir === "asc" && "-scale-y-100")}
+        />
       </Button>
     </div>
   );

@@ -93,7 +93,13 @@ function Hero() {
         </h1>
         <QuickSearch />
       </div>
-      <img src={collage} alt="" width={1500} height={1000} className="w-full max-md:mx-auto max-md:max-w-sm" />
+      <img
+        src={collage}
+        alt=""
+        width={1500}
+        height={1000}
+        className="w-full animate-land max-md:mx-auto max-md:max-w-sm"
+      />
     </section>
   );
 }

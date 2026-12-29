@@ -7,10 +7,10 @@ import { Cover } from "./Cover";
 export function CollectionCard({ collection: c }: { collection: Collection }) {
   return (
     <li className="min-w-0">
-      <Link to={`/collections/${c.id}`} className="group block">
+      <Link to={`/collections/${c.id}`} viewTransition className="group block">
         <span
           aria-hidden
-          className="grid aspect-5/2 grid-cols-4 items-center gap-0 bg-kraft px-5 py-3 *:odd:-rotate-3 *:even:rotate-2 *:even:translate-y-1.5 *:scale-110"
+          className="grid aspect-5/2 grid-cols-4 items-center gap-0 bg-kraft px-5 py-3 *:odd:-rotate-3 *:even:rotate-2 *:even:translate-y-1.5 *:scale-110 group-hover:*:first:-translate-x-1.5 group-hover:*:odd:-translate-y-1.5 group-hover:*:odd:-rotate-6 group-hover:*:even:translate-y-0 group-hover:*:even:rotate-5"
         >
           {c.previews.map((p) => (
             <Cover
@@ -19,7 +19,7 @@ export function CollectionCard({ collection: c }: { collection: Collection }) {
               mediaType={p.media_type}
               url={p.cover_url}
               size="small"
-              className="transition-transform group-hover:-translate-y-0.5"
+              className="transition-[translate,rotate] duration-300 ease-settle"
             />
           ))}
         </span>

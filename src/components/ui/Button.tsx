@@ -23,7 +23,8 @@ interface Style {
 
 const buttonClass = ({ variant = "secondary", size = "md" }: Style, className?: string) =>
   cn(
-    "inline-flex shrink-0 items-center justify-center rounded-control font-medium whitespace-nowrap transition-colors",
+    "inline-flex shrink-0 items-center justify-center rounded-control font-medium whitespace-nowrap",
+    "transition-[color,background-color,scale,translate] duration-150 active:translate-y-px active:scale-[0.97]",
     "disabled:opacity-55 disabled:pointer-events-none [&_.icon]:size-[1.15em]",
     VARIANTS[variant],
     SIZES[size],
@@ -48,5 +49,5 @@ export function Button({ variant, size, busy, className, children, disabled, typ
 }
 
 export function ButtonLink({ variant, size, className, ...props }: LinkProps & Style) {
-  return <Link {...props} className={buttonClass({ variant, size }, className)} />;
+  return <Link viewTransition {...props} className={buttonClass({ variant, size }, className)} />;
 }

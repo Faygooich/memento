@@ -57,7 +57,14 @@ export function RatingsSection({ work }: { work: Work }) {
           ))}
         </ul>
       )}
-      <AddRatingDialog key={String(adding)} workId={work.id} open={adding} onOpenChange={setAdding} />
+      <Dialog
+        open={adding}
+        onOpenChange={setAdding}
+        title="Добавить оценку"
+        description="Средняя оценка из рецензий или голосов. Процент положительных отзывов, как у Tomatometer, сюда не подходит."
+      >
+        <AddRatingForm workId={work.id} onClose={() => setAdding(false)} />
+      </Dialog>
     </Section>
   );
 }
@@ -133,15 +140,7 @@ const ratingForm = z
   })
   .refine((v) => v.score <= v.scale_max, { path: ["score"], message: "Оценка больше максимума шкалы" });
 
-function AddRatingDialog({
-  workId,
-  open,
-  onOpenChange,
-}: {
-  workId: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
+function AddRatingForm({ workId, onClose }: { workId: string; onClose: () => void }) {
   const toast = useToast();
   const [values, setValues] = useState({
     source_name: "",
@@ -166,65 +165,58 @@ function AddRatingDialog({
     add.mutate(parsed.data, {
       onSuccess: () => {
         toast.success("Оценка добавлена");
-        onOpenChange(false);
+        onClose();
       },
       onError: toast.error,
     });
   }
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Добавить оценку"
-      description="Средняя оценка из рецензий или голосов. Процент положительных отзывов, как у Tomatometer, сюда не подходит."
+    <form
+      noValidate
+      className="grid gap-4 sm:grid-cols-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
     >
-      <form
-        noValidate
-        className="grid gap-4 sm:grid-cols-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-      >
-        <Field label="Источник" error={errors.source_name} className="sm:col-span-2">
-          {(p) => <Input {...p} {...bind("source_name")} maxLength={100} placeholder="Например, Metacritic" />}
-        </Field>
-        <Field label="Кто оценивал">
-          {(p) => (
-            <Select {...p} {...bind("kind")}>
-              <option value="critics">Критики</option>
-              <option value="audience">Зрители, читатели, игроки</option>
-            </Select>
-          )}
-        </Field>
-        <Field label="Шкала">
-          {(p) => (
-            <Select {...p} {...bind("scale_max")}>
-              {[...COMPATIBLE_SCALES].reverse().map((s) => (
-                <option key={s} value={s}>
-                  до {s}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        <Field label="Оценка" error={errors.score}>
-          {(p) => <Input {...p} {...bind("score")} inputMode="decimal" />}
-        </Field>
-        <Field label="Число рецензий или голосов" error={errors.vote_count}>
-          {(p) => <Input {...p} {...bind("vote_count")} inputMode="numeric" />}
-        </Field>
-        <Field label="Ссылка" error={errors.source_url} className="sm:col-span-2">
-          {(p) => <Input {...p} {...bind("source_url")} inputMode="url" placeholder="https://" />}
-        </Field>
-        <div className="flex justify-end gap-2 sm:col-span-2">
-          <Button onClick={() => onOpenChange(false)}>Отмена</Button>
-          <Button type="submit" variant="primary" busy={add.isPending}>
-            Добавить
-          </Button>
-        </div>
-      </form>
-    </Dialog>
+      <Field label="Источник" error={errors.source_name} className="sm:col-span-2">
+        {(p) => <Input {...p} {...bind("source_name")} maxLength={100} placeholder="Например, Metacritic" />}
+      </Field>
+      <Field label="Кто оценивал">
+        {(p) => (
+          <Select {...p} {...bind("kind")}>
+            <option value="critics">Критики</option>
+            <option value="audience">Зрители, читатели, игроки</option>
+          </Select>
+        )}
+      </Field>
+      <Field label="Шкала">
+        {(p) => (
+          <Select {...p} {...bind("scale_max")}>
+            {[...COMPATIBLE_SCALES].reverse().map((s) => (
+              <option key={s} value={s}>
+                до {s}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+      <Field label="Оценка" error={errors.score}>
+        {(p) => <Input {...p} {...bind("score")} inputMode="decimal" />}
+      </Field>
+      <Field label="Число рецензий или голосов" error={errors.vote_count}>
+        {(p) => <Input {...p} {...bind("vote_count")} inputMode="numeric" />}
+      </Field>
+      <Field label="Ссылка" error={errors.source_url} className="sm:col-span-2">
+        {(p) => <Input {...p} {...bind("source_url")} inputMode="url" placeholder="https://" />}
+      </Field>
+      <div className="flex justify-end gap-2 sm:col-span-2">
+        <Button onClick={onClose}>Отмена</Button>
+        <Button type="submit" variant="primary" busy={add.isPending}>
+          Добавить
+        </Button>
+      </div>
+    </form>
   );
 }

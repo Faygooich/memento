@@ -95,11 +95,13 @@ function SourceProblems({ sources }: { sources: SearchResult["sources"] }) {
 
 function CandidateRow({
   item,
+  index,
   linkedWorkId,
   pickLabel,
   onPick,
 }: {
   item: SearchCandidate;
+  index: number;
   linkedWorkId: string | undefined;
   pickLabel: string;
   onPick: () => void;
@@ -111,7 +113,10 @@ function CandidateRow({
     item.note,
   ].filter(Boolean);
   return (
-    <li className={cn("flex gap-4 p-3 sm:p-4", item.is_best ? "clipping" : "border-b border-line-strong/60")}>
+    <li
+      style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
+      className={cn("animate-rise flex gap-4 p-3 sm:p-4", item.is_best ? "clipping" : "border-b border-line-strong/60")}
+    >
       <div className="w-18 shrink-0 sm:w-22">
         <Cover title={item.title} mediaType={item.media_type} url={item.cover_url} size="small" />
       </div>
@@ -202,10 +207,11 @@ export function SearchResults({ query, type, pickLabel, onPick, manual }: Result
       ) : (
         <>
           <ul className="flex flex-col gap-3" aria-label="Результаты поиска">
-            {items.map((item) => (
+            {items.map((item, index) => (
               <CandidateRow
                 key={`${item.provider}:${item.external_id}`}
                 item={item}
+                index={index}
                 linkedWorkId={linked.data?.get(`${item.provider}:${item.external_id}`)}
                 pickLabel={pickLabel}
                 onPick={() => onPick(item)}

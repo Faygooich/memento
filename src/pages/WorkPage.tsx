@@ -11,7 +11,7 @@ import {
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { queries, useLibraryMutation } from "@/api/queries";
+import { queries, useKnownItem, useLibraryMutation } from "@/api/queries";
 import { applyMetadata, updatePersonal, updateWork } from "@/api/library";
 import { getMetadata } from "@/api/catalog";
 import { Cover } from "@/components/Cover";
@@ -45,15 +45,43 @@ function WorkNotFound() {
 export function WorkPage() {
   const { id = "" } = useParams();
   const work = useQuery(queries.work(id));
-  usePageTitle(work.data?.display_title ?? "");
-  if (work.isPending) return <Loading />;
+  const known = useKnownItem(id);
+  const shown = work.data ?? known;
+  usePageTitle(shown?.display_title ?? "");
   if (work.isError)
     return work.error.message === "work_not_found" ? (
       <WorkNotFound />
     ) : (
       <ErrorState error={work.error} onRetry={work.refetch} />
     );
-  return <WorkView key={work.data.id} work={work.data} />;
+  if (!shown) return <Loading />;
+  // Пока грузится карточка, видно то, что известно из списка. Обложка при этом обязана остаться тем же
+  // элементом: если React заменит её посреди перелёта, браузер оборвёт весь переход.
+  return (
+    <article key={id} className="grid gap-x-10 gap-y-6 md:grid-cols-[15rem_1fr] lg:grid-cols-[17rem_1fr]">
+      <div className="flex flex-col gap-3 max-md:grid max-md:grid-cols-[8rem_1fr] max-md:gap-4">
+        <Cover
+          title={shown.display_title}
+          mediaType={shown.media_type}
+          url={shown.cover_url}
+          size="large"
+          morph
+          className="pasted"
+        />
+        {work.data && <WorkControls work={work.data} />}
+      </div>
+      <div className="max-w-3xl min-w-0">
+        {work.data ? (
+          <WorkDetails work={work.data} />
+        ) : (
+          <>
+            <h1 className="font-display text-display uppercase text-balance break-words">{shown.display_title}</h1>
+            <Loading />
+          </>
+        )}
+      </div>
+    </article>
+  );
 }
 
 function facts(work: Work): string[] {
@@ -68,141 +96,135 @@ function facts(work: Work): string[] {
   ].filter(Boolean);
 }
 
-type DialogName = "edit" | "collections" | "delete";
+/** Личное: статус, оценка, коллекции. */
+function WorkControls({ work }: { work: Work }) {
+  const [choosing, setChoosing] = useState(false);
+  const personal = usePersonalFields(work.id, work);
+  return (
+    <div className="flex min-w-0 flex-col gap-2.5 md:mt-1">
+      <StatusPicker
+        value={personal.status}
+        context={work.display_title}
+        onChange={(status) => personal.change({ status })}
+      />
+      <RatingPicker
+        value={personal.rating}
+        context={work.display_title}
+        onChange={(personal_rating) => personal.change({ personal_rating })}
+      />
+      <Button onClick={() => setChoosing(true)} className="justify-start">
+        <FolderPlus aria-hidden /> В коллекции
+      </Button>
+      {work.collections.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5" aria-label="Входит в коллекции">
+          {work.collections.map((c) => (
+            <li key={c.id}>
+              <Link
+                to={`/collections/${c.id}`}
+                className="inline-flex min-h-8 items-center rounded-control bg-surface-2 px-2.5 text-sm break-words hover:bg-accent-soft"
+              >
+                {c.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <CollectionsDialog work={{ id: work.id, title: work.display_title }} open={choosing} onOpenChange={setChoosing} />
+    </div>
+  );
+}
 
-function WorkView({ work }: { work: Work }) {
+function WorkDetails({ work }: { work: Work }) {
   const navigate = useNavigate();
   const toast = useToast();
-  const [dialog, setDialog] = useState<DialogName | null>(null);
+  const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
   const close = (open: boolean) => !open && setDialog(null);
-  const personal = usePersonalFields(work.id, work);
   const source = work.external_ids[0];
   const refresh = useLibraryMutation(async () =>
     applyMetadata(work.id, await getMetadata(source!.provider, source!.external_id)),
   );
-  const ref = { id: work.id, title: work.display_title };
 
   return (
-    <article className="grid gap-x-10 gap-y-6 md:grid-cols-[15rem_1fr] lg:grid-cols-[17rem_1fr]">
-      <div className="flex flex-col gap-3 max-md:grid max-md:grid-cols-[8rem_1fr] max-md:gap-4">
-        <Cover
-          title={work.display_title}
-          mediaType={work.media_type}
-          url={work.cover_url}
-          size="large"
-          className="pasted"
-        />
-        <div className="flex min-w-0 flex-col gap-2.5 md:mt-1">
-          <StatusPicker
-            value={personal.status}
-            context={work.display_title}
-            onChange={(status) => personal.change({ status })}
-          />
-          <RatingPicker
-            value={personal.rating}
-            context={work.display_title}
-            onChange={(personal_rating) => personal.change({ personal_rating })}
-          />
-          <Button onClick={() => setDialog("collections")} className="justify-start">
-            <FolderPlus aria-hidden /> В коллекции
-          </Button>
-          {work.collections.length > 0 && (
-            <ul className="flex flex-wrap gap-1.5" aria-label="Входит в коллекции">
-              {work.collections.map((c) => (
-                <li key={c.id}>
-                  <Link
-                    to={`/collections/${c.id}`}
-                    className="inline-flex min-h-8 items-center rounded-control bg-surface-2 px-2.5 text-sm break-words hover:bg-accent-soft"
-                  >
-                    {c.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+    <>
+      <header className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="font-display text-display uppercase text-balance break-words">{work.display_title}</h1>
+          {work.original_title && work.original_title !== work.display_title && (
+            <p className="mt-1 text-lg text-ink-2 break-words">{work.original_title}</p>
           )}
         </div>
-      </div>
-
-      <div className="max-w-3xl min-w-0">
-        <header className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="font-display text-display uppercase text-balance break-words">{work.display_title}</h1>
-            {work.original_title && work.original_title !== work.display_title && (
-              <p className="mt-1 text-lg text-ink-2 break-words">{work.original_title}</p>
+        <MenuRoot>
+          <MenuTrigger asChild>
+            <Button size="icon" variant="ghost" aria-label="Действия с карточкой">
+              <EllipsisVertical aria-hidden />
+            </Button>
+          </MenuTrigger>
+          <MenuContent>
+            <MenuItem onSelect={() => setDialog("edit")}>
+              <Pencil aria-hidden /> Исправить сведения
+            </MenuItem>
+            {source && (
+              <MenuItem
+                disabled={refresh.isPending}
+                onSelect={() =>
+                  refresh.mutate(undefined, {
+                    onSuccess: () => toast.success("Сведения обновлены"),
+                    onError: toast.error,
+                  })
+                }
+              >
+                <RefreshCw aria-hidden /> Обновить из {PROVIDERS[source.provider] ?? source.provider}
+              </MenuItem>
             )}
-          </div>
-          <MenuRoot>
-            <MenuTrigger asChild>
-              <Button size="icon" variant="ghost" aria-label="Действия с карточкой">
-                <EllipsisVertical aria-hidden />
-              </Button>
-            </MenuTrigger>
-            <MenuContent>
-              <MenuItem onSelect={() => setDialog("edit")}>
-                <Pencil aria-hidden /> Исправить сведения
-              </MenuItem>
-              {source && (
-                <MenuItem
-                  disabled={refresh.isPending}
-                  onSelect={() =>
-                    refresh.mutate(undefined, {
-                      onSuccess: () => toast.success("Сведения обновлены"),
-                      onError: toast.error,
-                    })
-                  }
-                >
-                  <RefreshCw aria-hidden /> Обновить из {PROVIDERS[source.provider] ?? source.provider}
-                </MenuItem>
-              )}
-              <MenuItem onSelect={() => navigate(`/work/${work.id}/match`)}>
-                <Replace aria-hidden /> {source ? "Выбрать другое совпадение" : "Привязать к каталогу"}
-              </MenuItem>
-              <MenuSeparator />
-              <MenuItem danger onSelect={() => setDialog("delete")}>
-                <Trash2 aria-hidden /> Удалить из библиотеки
-              </MenuItem>
-            </MenuContent>
-          </MenuRoot>
-        </header>
+            <MenuItem onSelect={() => navigate(`/work/${work.id}/match`)}>
+              <Replace aria-hidden /> {source ? "Выбрать другое совпадение" : "Привязать к каталогу"}
+            </MenuItem>
+            <MenuSeparator />
+            <MenuItem danger onSelect={() => setDialog("delete")}>
+              <Trash2 aria-hidden /> Удалить из библиотеки
+            </MenuItem>
+          </MenuContent>
+        </MenuRoot>
+      </header>
 
-        <p className="mt-3">{facts(work).join(" · ")}</p>
-        {work.genres.length > 0 && (
-          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Жанры">
-            {work.genres.map((genre) => (
-              <li key={genre}>
-                <Link
-                  to={`/library?${new URLSearchParams({ genre })}`}
-                  className="inline-flex min-h-8 items-center rounded-control border border-line-strong/50 px-2.5 text-sm hover:bg-surface-2"
-                >
-                  {genre}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-        {refresh.isPending && <Loading label="Обновляем сведения…" className="py-3" />}
-        {work.description ? (
-          <p className="mt-5 max-w-prose whitespace-pre-line">{work.description}</p>
-        ) : (
-          <p className="mt-5 text-ink-2">Описания нет.</p>
-        )}
+      <p className="mt-3">{facts(work).join(" · ")}</p>
+      {work.genres.length > 0 && (
+        <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Жанры">
+          {work.genres.map((genre) => (
+            <li key={genre}>
+              <Link
+                to={`/library?${new URLSearchParams({ genre })}`}
+                className="inline-flex min-h-8 items-center rounded-control border border-line-strong/50 px-2.5 text-sm hover:bg-surface-2"
+              >
+                {genre}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {refresh.isPending && <Loading label="Обновляем сведения…" className="py-3" />}
+      {work.description ? (
+        <p className="mt-5 max-w-prose whitespace-pre-line">{work.description}</p>
+      ) : (
+        <p className="mt-5 text-ink-2">Описания нет.</p>
+      )}
 
-        <NotesSection key={work.notes} work={work} />
-        <RatingsSection work={work} />
-        <PeopleSection work={work} />
-        <SoundtracksSection work={work} />
-        <AboutSection work={work} />
-      </div>
+      <NotesSection key={work.notes} work={work} />
+      <RatingsSection work={work} />
+      <PeopleSection work={work} />
+      <SoundtracksSection work={work} />
+      <AboutSection work={work} />
 
-      <EditDialog key={`${work.id}:${dialog === "edit"}`} work={work} open={dialog === "edit"} onOpenChange={close} />
-      <CollectionsDialog work={ref} open={dialog === "collections"} onOpenChange={close} />
+      <Dialog open={dialog === "edit"} onOpenChange={close} title="Исправить сведения" wide>
+        <EditForm work={work} onClose={() => setDialog(null)} />
+      </Dialog>
       <DeleteWorkDialog
-        work={ref}
+        work={{ id: work.id, title: work.display_title }}
         open={dialog === "delete"}
         onOpenChange={close}
         onDeleted={() => navigate("/library", { replace: true })}
       />
-    </article>
+    </>
   );
 }
 
@@ -334,15 +356,7 @@ function AboutSection({ work }: { work: Work }) {
   );
 }
 
-function EditDialog({
-  work,
-  open,
-  onOpenChange,
-}: {
-  work: Work;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
+function EditForm({ work, onClose }: { work: Work; onClose: () => void }) {
   const toast = useToast();
   const [initial] = useState(() => toForm(work));
   const [values, setValues] = useState(initial);
@@ -362,27 +376,25 @@ function EditDialog({
         return toast.error(error);
       }
     }
-    onOpenChange(false);
+    onClose();
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Исправить сведения" wide>
-      <form
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          void submit();
-        }}
-      >
-        <WorkFormFields values={values} errors={errors} onChange={(patch) => setValues((v) => ({ ...v, ...patch }))} />
-        <div className="mt-5 flex justify-end gap-2">
-          <Button onClick={() => onOpenChange(false)}>Отмена</Button>
-          <Button type="submit" variant="primary" busy={save.isPending}>
-            Сохранить
-          </Button>
-        </div>
-      </form>
-    </Dialog>
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        void submit();
+      }}
+    >
+      <WorkFormFields values={values} errors={errors} onChange={(patch) => setValues((v) => ({ ...v, ...patch }))} />
+      <div className="mt-5 flex justify-end gap-2">
+        <Button onClick={onClose}>Отмена</Button>
+        <Button type="submit" variant="primary" busy={save.isPending}>
+          Сохранить
+        </Button>
+      </div>
+    </form>
   );
 }
 

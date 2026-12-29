@@ -113,6 +113,14 @@
   --text-display: clamp(3rem, 2.2rem + 3.4vw, 5rem);
   --text-display--line-height: 0.88;
   --text-heading: 1.875rem;
+  --ease-settle: cubic-bezier(0.22, 1.25, 0.36, 1);
+  --animate-land: land 0.6s var(--ease-settle) backwards;
+  --animate-rise: rise 0.32s ease-out backwards;
+  --animate-appear: appear 0.2s ease-out 0.15s backwards;
+  --animate-stamp: stamp 0.34s ease-out;
+  --animate-drying: drying 1.4s ease-in-out infinite alternate;
+  --animate-ink-right: ink-right 0.6s cubic-bezier(0.3, 0.7, 0.2, 1) backwards;
+  --animate-ink-up: ink-up 0.5s cubic-bezier(0.3, 0.7, 0.2, 1) backwards;
   --text-heading--line-height: 1.1;
 }
 
@@ -249,7 +257,9 @@
 @utility pasted {
   box-shadow: var(--shadow);
   rotate: -0.7deg;
-  transition: rotate 0.15s;
+  transition:
+    rotate 0.3s var(--ease-settle),
+    translate 0.3s var(--ease-settle);
   li:nth-child(3n + 2) & {
     rotate: 0.9deg;
   }
@@ -258,7 +268,151 @@
   }
   :is(a:hover, a:focus-visible) & {
     rotate: 0deg;
+    translate: 0 -4px;
   }
+}
+
+/* Движение. Правила и длительности — в docs/DESIGN_SYSTEM.md. */
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) rotate(-3deg) scale(1.05);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vanish {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(2.1) rotate(-24deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.82) rotate(4deg);
+  }
+}
+@keyframes drying {
+  to {
+    opacity: 0.55;
+  }
+}
+@keyframes ink-right {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes ink-up {
+  from {
+    clip-path: inset(100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-18px) rotate(-1.2deg) scale(1.02);
+  }
+}
+@keyframes panel-out {
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: scale(0.94, 0.86);
+  }
+}
+@keyframes fold {
+  to {
+    opacity: 0;
+    transform: scale(0.97, 0.93);
+  }
+}
+
+@utility scrim-motion {
+  animation: appear 0.18s ease-out;
+  &[data-state="closed"] {
+    animation: vanish 0.16s ease-in forwards;
+  }
+}
+/* На телефоне лист выезжает снизу, на широком экране его кладут на стол. */
+@utility panel-motion {
+  animation: sheet-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  &[data-state="closed"] {
+    animation: sheet-out 0.2s ease-in forwards;
+  }
+  @media (width >= 40rem) {
+    animation: panel-in 0.3s var(--ease-settle);
+    &[data-state="closed"] {
+      animation: panel-out 0.15s ease-in forwards;
+    }
+  }
+}
+@utility menu-motion {
+  transform-origin: var(--radix-popper-transform-origin);
+  animation: unfold 0.18s var(--ease-settle);
+  &[data-state="closed"] {
+    animation: fold 0.1s ease-in forwards;
+  }
+}
+@utility toast-motion {
+  animation: rise 0.28s var(--ease-settle);
+  &[data-leaving] {
+    animation: fold 0.18s ease-in forwards;
+  }
+}
+
+/* Переход между страницами: шапка стоит на месте, обложка перелетает, остальное сменяется растворением. */
+::view-transition-group(*) {
+  animation-duration: 0.36s;
+  animation-timing-function: cubic-bezier(0.3, 0.8, 0.25, 1);
+}
+/* Новый снимок проявляется поверх старого. Встроенная анимация браузера складывает их свет (plus-lighter),
+   и страница вспыхивает, поэтому она заменена целиком: простое mix-blend-mode её не перебивает. */
+::view-transition-old(*),
+::view-transition-new(masthead),
+::view-transition-new(tabbar) {
+  animation: none;
+}
+::view-transition-new(root),
+::view-transition-new(cover) {
+  animation: appear 0.18s ease-out backwards;
+}
+/* Лететь некуда: на новой странице этой обложки нет. */
+::view-transition-old(cover):only-child {
+  animation: vanish 0.18s ease-out forwards;
 }
 
 /* Краска, которая легла неровно: столбцы графиков. */
@@ -282,8 +436,13 @@
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
-  ::after {
+  ::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

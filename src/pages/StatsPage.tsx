@@ -138,7 +138,7 @@ function BarList({ rows }: { rows: { label: string; value: number; to: string }[
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (
     <ul className="flex flex-col">
-      {rows.map((r) => (
+      {rows.map((r, i) => (
         <li key={r.label}>
           <Link
             to={r.to}
@@ -150,8 +150,8 @@ function BarList({ rows }: { rows: { label: string; value: number; to: string }[
             <span className="flex items-center gap-2 pr-1">
               <span
                 aria-hidden
-                className="h-4 inked bg-accent"
-                style={{ width: `calc((100% - 3rem) * ${r.value / max})` }}
+                className="h-4 inked animate-ink-right bg-accent"
+                style={{ animationDelay: `${i * 45}ms`, width: `calc((100% - 3rem) * ${r.value / max})` }}
               />
               <span className="text-sm tabular-nums">{formatCount(r.value)}</span>
             </span>
@@ -177,7 +177,7 @@ function Columns({ buckets, unit }: { buckets: Bucket[]; unit: typeof WORKS }) {
         className="flex h-44 items-end gap-0.5 border-b border-line-strong/50"
         onMouseLeave={() => setActive(null)}
       >
-        {buckets.map((b) => (
+        {buckets.map((b, i) => (
           <div
             key={b.key}
             onMouseEnter={() => setActive(b.key)}
@@ -187,10 +187,14 @@ function Columns({ buckets, unit }: { buckets: Bucket[]; unit: typeof WORKS }) {
             {b.value === max && active === null && <span className="text-sm tabular-nums">{formatCount(b.value)}</span>}
             <div
               className={cn(
-                "w-full max-w-6 inked bg-accent transition-opacity",
+                "w-full max-w-6 inked animate-ink-up bg-accent transition-opacity",
                 active !== null && active !== b.key && "opacity-45",
               )}
-              style={{ height: `${(b.value / max) * 86}%`, minHeight: b.value ? 3 : 0 }}
+              style={{
+                animationDelay: `${Math.min(i * 30, 360)}ms`,
+                height: `${(b.value / max) * 86}%`,
+                minHeight: b.value ? 3 : 0,
+              }}
             />
           </div>
         ))}
@@ -224,7 +228,7 @@ function AddedChart({ byMonth }: { byMonth: Record<string, number> }) {
       aria-pressed={mode === value}
       onClick={() => setMode(value)}
       className={cn(
-        "h-9 rounded-control px-3 text-sm font-medium",
+        "h-9 rounded-control px-3 text-sm font-medium transition-colors",
         mode === value ? "bg-surface text-accent shadow-sm" : "text-ink-2 hover:text-ink",
       )}
     >

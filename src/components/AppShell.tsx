@@ -27,7 +27,7 @@ const desktopLink = ({ isActive }: { isActive: boolean }) =>
   );
 const mobileLink = ({ isActive }: { isActive: boolean }) =>
   cn(
-    "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium",
+    "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium transition-colors [&_.icon]:transition-[scale] [&_.icon]:duration-150 active:[&_.icon]:scale-85",
     isActive ? "text-accent" : "text-ink-2",
   );
 
@@ -52,14 +52,14 @@ export function AppShell() {
         К содержимому
       </a>
       <TestModeBanner />
-      <header className="torn-below sticky top-0 z-30">
+      <header className="torn-below sticky top-0 z-30 [view-transition-name:masthead]">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:px-6">
-          <Link to="/" aria-label="MeMento, на главную" className="mr-4 rounded-control">
+          <Link to="/" viewTransition aria-label="MeMento, на главную" className="mr-4 rounded-control">
             <Logo />
           </Link>
           <nav aria-label="Разделы" className="hidden gap-1 md:flex">
             {NAV.map(({ to, label }) => (
-              <NavLink key={to} to={to} end={to === "/"} className={desktopLink}>
+              <NavLink key={to} to={to} viewTransition end={to === "/"} className={desktopLink}>
                 {label}
               </NavLink>
             ))}
@@ -87,20 +87,20 @@ export function AppShell() {
 
       <nav
         aria-label="Разделы"
-        className="fixed inset-x-0 bottom-0 z-30 flex torn-above pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 flex torn-above [view-transition-name:tabbar] pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         {NAV.slice(0, 2).map(({ to, label, icon: Icon }) => (
-          <NavLink key={to} to={to} end={to === "/"} className={mobileLink}>
+          <NavLink key={to} to={to} viewTransition end={to === "/"} className={mobileLink}>
             <Icon className="size-5" aria-hidden /> {label}
           </NavLink>
         ))}
-        <Link to="/add" aria-label="Добавить произведение" className="grid flex-1 place-items-center">
-          <span className="strip grid size-12 place-items-center text-on-accent [--strip:var(--accent)]">
+        <Link to="/add" viewTransition aria-label="Добавить произведение" className="grid flex-1 place-items-center">
+          <span className="strip grid size-12 place-items-center transition-[scale] duration-150 active:scale-90 text-on-accent [--strip:var(--accent)]">
             <Plus className="size-6" aria-hidden />
           </span>
         </Link>
         {NAV.slice(2).map(({ to, label, icon: Icon }) => (
-          <NavLink key={to} to={to} className={mobileLink}>
+          <NavLink key={to} to={to} viewTransition className={mobileLink}>
             <Icon className="size-5" aria-hidden /> {label}
           </NavLink>
         ))}

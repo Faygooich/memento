@@ -3,6 +3,7 @@ import * as api from "./library";
 import * as catalog from "./catalog";
 import type { LibraryFilters } from "@/domain/filters";
 import type { MediaType } from "@/domain/media";
+import type { LibraryItem } from "@/domain/schemas";
 
 export const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } },
@@ -68,6 +69,15 @@ export const queries = {
     staleTime: 600_000,
   }),
 };
+
+/** Произведение из любого уже загруженного списка: чтобы показать его, не дожидаясь полной карточки. */
+export function useKnownItem(id: string): LibraryItem | undefined {
+  const client = useQueryClient();
+  return ["page", "entries"]
+    .flatMap((kind) => client.getQueriesData<{ items: LibraryItem[] }>({ queryKey: [LIBRARY, kind] }))
+    .flatMap(([, data]) => data?.items ?? [])
+    .find((item) => item.work_id === id);
+}
 
 /** Изменение библиотеки: после успеха обновляются все зависящие от неё данные. */
 export function useLibraryMutation<Args, Result>(mutationFn: (args: Args) => Promise<Result>) {

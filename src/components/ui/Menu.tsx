@@ -3,7 +3,7 @@ import { DropdownMenu as Menu, Popover as Pop } from "radix-ui";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-const surface = "clipping z-50 text-ink focus:outline-none";
+const surface = "clipping menu-motion z-50 text-ink focus:outline-none";
 const item =
   "flex min-h-10 items-center gap-2.5 rounded-control px-2.5 outline-none select-none data-highlighted:bg-surface-2 " +
   "data-disabled:opacity-50 [&_.icon]:size-4";

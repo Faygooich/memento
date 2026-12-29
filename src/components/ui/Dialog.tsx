@@ -1,14 +1,33 @@
 import { X } from "@/components/icons";
 import { AlertDialog as Alert, Dialog as Modal } from "radix-ui";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { errorMessage } from "@/lib/errors";
 import { cn } from "@/lib/cn";
 import { Button } from "./Button";
 
-const overlay = "fixed inset-0 z-40 bg-black/55";
+const overlay = "fixed inset-0 z-40 bg-black/55 scrim-motion";
 const panel =
-  "clipping fixed z-50 flex flex-col text-ink focus:outline-none inset-x-0 bottom-0 max-h-[92dvh] " +
+  "clipping panel-motion fixed z-50 flex flex-col text-ink focus:outline-none inset-x-0 bottom-0 max-h-[92dvh] " +
   "sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:max-h-[88dvh]";
+
+/**
+ * Диалоги открываются состоянием, без Trigger, поэтому сами помнят, куда вернуть фокус.
+ * Если диалог открыт из меню, его пункт к закрытию уже исчез: возвращаемся на кнопку меню.
+ */
+function useReturnFocus() {
+  const opener = useRef<HTMLElement | null>(null);
+  return {
+    onOpenAutoFocus: () => {
+      const active = document.activeElement as HTMLElement | null;
+      const menuButton = active?.closest("[role=menu]")?.getAttribute("aria-labelledby");
+      opener.current = menuButton ? document.getElementById(menuButton) : active;
+    },
+    onCloseAutoFocus: (event: Event) => {
+      event.preventDefault();
+      opener.current?.focus();
+    },
+  };
+}
 
 interface DialogProps {
   open: boolean;
@@ -20,11 +39,13 @@ interface DialogProps {
 }
 
 export function Dialog({ open, onOpenChange, title, description, wide, children }: DialogProps) {
+  const returnFocus = useReturnFocus();
   return (
     <Modal.Root open={open} onOpenChange={onOpenChange}>
       <Modal.Portal>
         <Modal.Overlay className={overlay} />
         <Modal.Content
+          {...returnFocus}
           className={cn(panel, wide ? "sm:w-[min(46rem,94vw)]" : "sm:w-[min(32rem,94vw)]")}
           {...(description ? {} : { "aria-describedby": undefined })}
         >
@@ -68,6 +89,7 @@ export function ConfirmDialog({
   disabled,
   children,
 }: ConfirmProps) {
+  const returnFocus = useReturnFocus();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -95,7 +117,7 @@ export function ConfirmDialog({
     >
       <Alert.Portal>
         <Alert.Overlay className={overlay} />
-        <Alert.Content className={cn(panel, "gap-3 p-5 sm:w-[min(28rem,94vw)]")}>
+        <Alert.Content {...returnFocus} className={cn(panel, "gap-3 p-5 sm:w-[min(28rem,94vw)]")}>
           <Alert.Title className="font-headline text-heading">{title}</Alert.Title>
           <Alert.Description className="text-ink-2">{description}</Alert.Description>
           {children}

@@ -6,6 +6,7 @@ interface Toast {
   id: number;
   kind: "success" | "error";
   text: string;
+  leaving?: boolean;
 }
 interface ToastApi {
   success(text: string): void;
@@ -15,12 +16,17 @@ interface ToastApi {
 const ToastContext = createContext<ToastApi | null>(null);
 
 const LIFETIME_MS = { success: 4000, error: 8000 };
+/** Чуть дольше, чем анимация ухода в toast-motion. */
+const LEAVE_MS = 200;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const nextId = useRef(0);
 
-  const dismiss = useCallback((id: number) => setToasts((items) => items.filter((t) => t.id !== id)), []);
+  const dismiss = useCallback((id: number) => {
+    setToasts((items) => items.map((t) => (t.id === id ? { ...t, leaving: true } : t)));
+    setTimeout(() => setToasts((items) => items.filter((t) => t.id !== id)), LEAVE_MS);
+  }, []);
   const push = useCallback(
     (kind: Toast["kind"], text: string) => {
       const id = nextId.current++;
@@ -47,7 +53,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           return (
             <div
               key={toast.id}
-              className="pointer-events-auto flex max-w-md items-center gap-3 strip py-2 pr-3 pl-6 text-bg [--strip:var(--ink)]"
+              data-leaving={toast.leaving || undefined}
+              className="toast-motion pointer-events-auto flex max-w-md items-center gap-3 strip py-2 pr-3 pl-6 text-bg [--strip:var(--ink)]"
             >
               <Icon className="size-5 shrink-0" aria-hidden />
               <span>{toast.text}</span>
