@@ -133,9 +133,7 @@ function AddCard() {
         className="flex flex-1 flex-col items-center self-stretch outline-none before:absolute before:inset-0"
       >
         <span className="font-display text-[max(1rem,19cqw)] leading-[0.9] uppercase">Добавить</span>
-        <span className="my-auto strip chip grid size-[34cqw] max-h-18 max-w-18 -rotate-4 place-items-center text-on-accent [--strip:var(--accent)]">
-          <Plus className="size-1/2" aria-hidden />
-        </span>
+        <Plus className="my-auto size-[36cqw] text-(--coupon-ink)" aria-hidden />
       </Link>
     </li>
   );
@@ -146,7 +144,7 @@ function AddRow() {
     <li data-add className="flex items-center gap-3 border-b border-line py-2">
       <Link to="/add" viewTransition className="paste-on flex min-w-0 flex-1 items-center gap-3 [--tilt:0deg]">
         <span className="coupon grid aspect-2/3 w-10 shrink-0 place-items-center [--coupon-edge:10px]">
-          <Plus className="size-5 text-accent" aria-hidden />
+          <Plus className="size-5 text-(--coupon-ink)" aria-hidden />
         </span>
         <span className="font-medium">Добавить произведение</span>
       </Link>

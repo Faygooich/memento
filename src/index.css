@@ -36,6 +36,7 @@
   --tag-on: url("@/assets/art/tag-on.webp");
   --field-on: url("@/assets/art/field-on.webp");
   --coupon: url("@/assets/art/coupon.webp");
+  --coupon-ink: #4a3524;
   --stain: 0.55;
   --shadow: 1px 2px 2px rgb(22 13 6 / 0.28), 3px 7px 16px rgb(22 13 6 / 0.2);
 }
@@ -68,6 +69,7 @@
     --tag-on: url("@/assets/art/tag-on-dark.webp");
     --field-on: url("@/assets/art/field-on-dark.webp");
     --coupon: url("@/assets/art/coupon-dark.webp");
+    --coupon-ink: #c6b193;
     --stain: 0.8;
     --shadow: 1px 2px 2px rgb(0 0 0 / 0.5), 3px 8px 18px rgb(0 0 0 / 0.45);
   }
@@ -99,6 +101,7 @@
   --tag-on: url("@/assets/art/tag-on-dark.webp");
   --field-on: url("@/assets/art/field-on-dark.webp");
   --coupon: url("@/assets/art/coupon-dark.webp");
+  --coupon-ink: #c6b193;
   --stain: 0.8;
   --shadow: 1px 2px 2px rgb(0 0 0 / 0.5), 3px 8px 18px rgb(0 0 0 / 0.45);
 }
