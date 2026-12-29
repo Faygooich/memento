@@ -192,8 +192,13 @@
     z-index: -1;
     pointer-events: none;
   }
+  /* Рамки выбранного и активного поля лежат за краем экрана: так они загружены заранее, и бланк
+     не пропадает на миг при первом нажатии. */
   body::before {
-    background: var(--paper);
+    background:
+      var(--field-on) -9px 0 / 1px 1px no-repeat,
+      var(--tag-on) -9px 0 / 1px 1px no-repeat,
+      var(--paper);
   }
   body::after {
     background:

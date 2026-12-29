@@ -29,7 +29,7 @@ export function HomePage() {
 
   return (
     <>
-      <Hero />
+      <Hero hasLibrary={(added.data?.total ?? 0) > 0} />
       {added.isPending ? (
         <Section title="Недавно добавленное">
           <WorkItemsSkeleton view="grid" count={6} />
@@ -84,7 +84,7 @@ export function HomePage() {
 }
 
 /** Первая полоса: заголовок, быстрый поиск и коллаж. */
-function Hero() {
+function Hero({ hasLibrary }: { hasLibrary: boolean }) {
   return (
     <section className="relative grid items-center gap-x-10 gap-y-2 md:grid-cols-[1.15fr_1fr]">
       <div className="max-md:order-2">
@@ -95,7 +95,7 @@ function Hero() {
           <br />
           впечатлении
         </h1>
-        <QuickSearch />
+        <QuickSearch hasLibrary={hasLibrary} />
       </div>
       <img
         src={collage}
@@ -108,7 +108,8 @@ function Hero() {
   );
 }
 
-function QuickSearch() {
+/** Пока библиотека пуста, искать в ней нечего: остаётся только поиск в каталогах, он же по Enter. */
+function QuickSearch({ hasLibrary }: { hasLibrary: boolean }) {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const go = (path: string, key: string) =>
@@ -119,10 +120,10 @@ function QuickSearch() {
       className="flex flex-wrap gap-2"
       onSubmit={(event) => {
         event.preventDefault();
-        go("/library", "q");
+        go(hasLibrary ? "/library" : "/add", "q");
       }}
     >
-      <div className="relative min-w-0 flex-1 basis-72">
+      <div className="relative min-w-0 flex-1 basis-60">
         <Search
           aria-hidden
           className="pointer-events-none absolute z-1 top-1/2 left-3.5 size-5 -translate-y-1/2 text-ink-2"
@@ -137,10 +138,16 @@ function QuickSearch() {
           className="pl-11"
         />
       </div>
-      <Button type="submit" disabled={!query.trim()}>
-        Найти у себя
-      </Button>
-      <Button disabled={!query.trim()} onClick={() => go("/add", "q")}>
+      {hasLibrary && (
+        <Button type="submit" disabled={!query.trim()}>
+          Найти в библиотеке
+        </Button>
+      )}
+      <Button
+        type={hasLibrary ? "button" : "submit"}
+        disabled={!query.trim()}
+        onClick={hasLibrary ? () => go("/add", "q") : undefined}
+      >
         Найти в каталогах
       </Button>
     </form>

@@ -48,3 +48,30 @@ test("фон одинаков на всех вкладках, какой бы д
   }
   expect(new Set(backdrops).size, "разных фонов").toBe(1);
 });
+
+test("быстрый поиск: кнопка библиотеки появляется вместе с первым произведением", async ({ anonymous: page, user }) => {
+  const field = page.getByRole("searchbox", { name: "Быстрый поиск" });
+  const mine = page.getByRole("button", { name: "Найти в библиотеке" });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Начните с того, что любите" })).toBeVisible();
+  await expect(mine).toHaveCount(0);
+  // Красная рамка загружена до первого нажатия, иначе бумага поля на миг пропадает.
+  const loaded = () =>
+    page.evaluate(() =>
+      performance
+        .getEntriesByType("resource")
+        .map((r) => r.name)
+        .join(),
+    );
+  await expect.poll(loaded).toContain("field-on");
+  await field.fill("Дюна");
+  await field.press("Enter");
+  await expect(page).toHaveURL(/\/add\?q=/);
+
+  await seed(user, [{ display_title: "Сталкер" }]);
+  await page.goto("/");
+  await expect(mine).toBeVisible();
+  await field.fill("Сталкер");
+  await field.press("Enter");
+  await expect(page).toHaveURL(/\/library\?q=/);
+});

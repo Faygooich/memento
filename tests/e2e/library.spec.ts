@@ -100,7 +100,7 @@ test("страницы, несуществующая страница и гла�
   await page.goto("/");
   await expect(items(page, "Недавно добавленное")).toHaveCount(12);
   await page.getByLabel("Быстрый поиск").fill("Фильм 07");
-  await page.getByRole("button", { name: "Найти у себя" }).click();
+  await page.getByRole("button", { name: "Найти в библиотеке" }).click();
   await expect(titles(page)).toHaveText(["Фильм 07"]);
   await page.goto("/stats");
   await expect(page.getByText("Всего в библиотеке").locator("..")).toContainText("50");
