@@ -186,11 +186,11 @@ function CheckList({
   onToggle: (value: string) => void;
 }) {
   return (
-    <div className="-m-1.5 max-h-72 overflow-y-auto">
+    <div className="-m-1.5 max-h-72 overflow-x-hidden overflow-y-auto px-1">
       {options.map((o) => (
         <label
           key={o.value}
-          className="flex min-h-10 cursor-pointer items-center gap-3 rounded-control px-2 hover:bg-surface-2"
+          className="paste-on flex min-h-10 cursor-pointer items-center gap-3 rounded-control px-2 [--tilt:0deg]"
         >
           <input
             type="checkbox"

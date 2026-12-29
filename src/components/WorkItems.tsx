@@ -62,7 +62,7 @@ function WorkCard({ item, onRemoveFromCollection }: ItemProps) {
       <WorkMenu
         item={item}
         onRemoveFromCollection={onRemoveFromCollection}
-        className="absolute top-1.5 right-1.5 bg-[#160d06]/75 text-[#fff8ec] opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-[#160d06] data-[state=open]:opacity-100 pointer-coarse:opacity-100"
+        className="strip chip absolute! top-1.5 right-1.5 [--strip:rgb(22_13_6/0.8)] text-[#fff8ec] opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:[--strip:#160d06] data-[state=open]:opacity-100 pointer-coarse:opacity-100"
       />
     </li>
   );
@@ -112,7 +112,7 @@ function WorkRow({ item, onRemoveFromCollection }: ItemProps) {
         <WorkMenu
           item={item}
           onRemoveFromCollection={onRemoveFromCollection}
-          className="text-ink-2 hover:bg-surface-2 hover:text-ink"
+          className="paste-on chip text-ink-2 hover:text-ink"
         />
       </div>
     </li>

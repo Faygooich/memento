@@ -51,8 +51,17 @@ export function RatingPicker({ value, onChange, context, compact, className }: P
       onClick={() => choose(rating)}
       aria-pressed={rating === value}
       className={cn(
-        "h-10 rounded-control tabular-nums transition-[background-color,scale] duration-100 active:scale-90",
-        rating === value ? "bg-accent font-semibold text-on-accent" : "bg-surface-2 hover:bg-accent-soft",
+        "strip chip rounded-control tabular-nums transition-[scale] duration-100 active:scale-90",
+        // Целые — крупные цифры, вырезанные из заголовков; половинки — клочки помельче.
+        Number.isInteger(rating)
+          ? "h-12 font-display text-3xl leading-none odd:-rotate-2 even:rotate-2"
+          : "h-9 font-medium odd:rotate-1 even:-rotate-1",
+        rating === value
+          ? "text-on-accent [--strip:var(--accent)]"
+          : cn(
+              "text-ink hover:[--strip:var(--kraft-hover)]",
+              Number.isInteger(rating) ? "[--strip:var(--kraft)]" : "[--strip:var(--surface-2)]",
+            ),
       )}
     >
       {formatRating(rating)}
@@ -66,7 +75,7 @@ export function RatingPicker({ value, onChange, context, compact, className }: P
         className={cn(
           "inline-flex items-center",
           compact
-            ? "h-9 min-w-9 justify-center gap-1 rounded-control px-2 text-sm tabular-nums transition-colors hover:bg-surface-2"
+            ? "paste-on chip h-9 min-w-9 justify-center gap-1 rounded-control px-2 text-sm tabular-nums"
             : cn(trigger, "justify-between gap-2"),
           className,
         )}
@@ -80,9 +89,9 @@ export function RatingPicker({ value, onChange, context, compact, className }: P
         {!compact && <DropArrow />}
       </PopoverTrigger>
       <PopoverContent aria-label={`Оценка «${context}»`} className="w-72">
-        <div ref={grid} onKeyDown={onKeyDown} className="grid grid-cols-5 gap-1">
+        <div ref={grid} onKeyDown={onKeyDown} className="grid grid-cols-5 gap-x-2 gap-y-1.5">
           {wholes.map(cell)}
-          <p className="col-span-5 mt-1.5 text-sm text-ink-2">Точнее, с половинкой</p>
+          <p className="col-span-5 mt-2 font-headline text-lg leading-tight">Точнее, с половинкой</p>
           {halves.map(cell)}
         </div>
         {value !== null && (

@@ -45,7 +45,7 @@ export function CollectionPicker({ selected, onToggle, disabled }: Props) {
       {manual.map((c) => (
         <label
           key={c.id}
-          className="flex min-h-10 cursor-pointer items-center gap-3 rounded-control px-2 hover:bg-surface-2"
+          className="paste-on flex min-h-10 cursor-pointer items-center gap-3 rounded-control px-2 [--tilt:0deg]"
         >
           <input
             type="checkbox"

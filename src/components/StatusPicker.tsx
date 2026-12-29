@@ -31,7 +31,7 @@ export function StatusPicker({ value, onChange, context, compact, className }: P
         className={cn(
           "inline-flex items-center",
           compact
-            ? "h-9 min-w-9 justify-center gap-1.5 rounded-control px-2 text-sm text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
+            ? "paste-on chip h-9 min-w-9 justify-center gap-1.5 rounded-control px-2 text-sm text-ink-2 transition-colors hover:text-ink"
             : cn(trigger, "justify-between gap-3"),
           className,
         )}

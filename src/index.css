@@ -269,10 +269,13 @@
     background: var(--kraft);
     mask: var(--shape, url("@/assets/art/strip.webp")) center / 100% 100% no-repeat;
     opacity: 0;
-    transform: rotate(-1.2deg);
+    transform: rotate(var(--tilt, -1.2deg));
     transition: opacity 0.25s ease-out;
   }
-  &:active::before {
+  /* Пункт меню под курсором или стрелками и кнопка, чьё меню открыто. */
+  &:active::before,
+  &[data-highlighted]::before,
+  &[data-state="open"]::before {
     opacity: 1;
   }
   @media (hover: hover) {

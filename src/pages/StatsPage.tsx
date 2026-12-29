@@ -142,7 +142,7 @@ function BarList({ rows }: { rows: { label: string; value: number; to: string }[
         <li key={r.label}>
           <Link
             to={r.to}
-            className="group grid min-h-9 grid-cols-[8.5rem_1fr] items-center gap-3 rounded-control hover:bg-surface-2"
+            className="group paste-on grid min-h-9 grid-cols-[8.5rem_1fr] items-center gap-3 rounded-control [--tilt:0deg]"
           >
             <span className="truncate pl-1" title={r.label}>
               {r.label}
