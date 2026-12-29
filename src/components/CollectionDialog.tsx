@@ -93,14 +93,14 @@ function CollectionForm({ onOpenChange, collection, onSaved }: Props) {
               <label
                 key={kind.title}
                 className={cn(
-                  "slip relative flex cursor-pointer gap-3 p-4 has-focus-visible:outline-2 has-focus-visible:outline-accent",
+                  "slip relative flex cursor-pointer gap-3 p-4 forced-colors:has-focus-visible:outline-2",
                   smart === kind.value ? "[--slip:var(--tag-on)]" : "[--slip:var(--tag)]",
                 )}
               >
                 <input
                   type="radio"
                   name="kind"
-                  className="absolute inset-0 cursor-pointer opacity-0"
+                  className="absolute inset-0 z-1 size-full cursor-pointer opacity-0"
                   checked={smart === kind.value}
                   onChange={() => setSmart(kind.value)}
                 />

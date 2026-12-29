@@ -34,6 +34,7 @@
   --field: url("@/assets/art/field.webp");
   --tag: url("@/assets/art/tag.webp");
   --tag-on: url("@/assets/art/tag-on.webp");
+  --field-on: url("@/assets/art/field-on.webp");
   --stain: 0.55;
   --shadow: 1px 2px 2px rgb(22 13 6 / 0.28), 3px 7px 16px rgb(22 13 6 / 0.2);
 }
@@ -64,6 +65,7 @@
     --field: url("@/assets/art/field-dark.webp");
     --tag: url("@/assets/art/tag-dark.webp");
     --tag-on: url("@/assets/art/tag-on-dark.webp");
+    --field-on: url("@/assets/art/field-on-dark.webp");
     --stain: 0.8;
     --shadow: 1px 2px 2px rgb(0 0 0 / 0.5), 3px 8px 18px rgb(0 0 0 / 0.45);
   }
@@ -93,6 +95,7 @@
   --field: url("@/assets/art/field-dark.webp");
   --tag: url("@/assets/art/tag-dark.webp");
   --tag-on: url("@/assets/art/tag-on-dark.webp");
+  --field-on: url("@/assets/art/field-on-dark.webp");
   --stain: 0.8;
   --shadow: 1px 2px 2px rgb(0 0 0 / 0.5), 3px 8px 18px rgb(0 0 0 / 0.45);
 }
@@ -159,6 +162,14 @@
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
+  ::-webkit-search-cancel-button {
+    appearance: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    background: var(--ink-2);
+    mask: url("@/assets/art/icons.webp") calc(var(--cross) / var(--icons) * 100%) 0 / auto 100% no-repeat;
+    cursor: pointer;
+  }
   ::placeholder {
     color: var(--ink-2);
     opacity: 1;
@@ -224,7 +235,7 @@
   }
 }
 
-/* Под пунктом меню при наведении приклеивается полоска крафта. */
+/* Под пунктом меню при наведении разматывается полоска крафта — на своём месте, слева направо. */
 @utility paste-on {
   position: relative;
   isolation: isolate;
@@ -235,24 +246,17 @@
     z-index: -1;
     background: var(--kraft);
     mask: url("@/assets/art/strip.webp") center / 100% 100% no-repeat;
-    opacity: 0;
-    transform: translateY(-7px) rotate(3deg);
-    transition:
-      opacity 0.12s,
-      transform 0.28s var(--ease-settle);
+    clip-path: inset(0 100% 0 0);
+    transform: rotate(-1.2deg);
+    transition: clip-path 0.26s cubic-bezier(0.22, 0.8, 0.3, 1);
+  }
+  &:active::before {
+    clip-path: inset(0);
   }
   @media (hover: hover) {
     &:hover::before {
-      opacity: 1;
-      transform: rotate(-1.4deg);
+      clip-path: inset(0);
     }
-    &:nth-child(even):hover::before {
-      transform: rotate(1.1deg);
-    }
-  }
-  &:active::before {
-    opacity: 1;
-    transform: scale(0.96);
   }
 }
 
@@ -265,6 +269,15 @@
   transition: filter 0.15s;
   &:hover:not(:disabled) {
     filter: drop-shadow(1px 2px 2px rgb(22 13 6 / 0.42));
+  }
+  /* Где пишут или выбирают сейчас: рамка обведена красным карандашом. В режиме высокой
+     контрастности картинок нет, там остаётся обычная обводка. */
+  @media not (forced-colors: active) {
+    &:focus-visible,
+    &:is(label):has(:focus-visible) {
+      outline: none;
+      border-image-source: var(--field-on);
+    }
   }
 }
 
@@ -543,6 +556,20 @@
   animation: vanish 0.18s ease-out forwards;
 }
 
+/* Отчёркнуто красным карандашом на полях. */
+@utility struck {
+  position: relative;
+  padding-left: 1.75rem;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -4px auto -4px 0;
+    width: 14px;
+    background: var(--danger);
+    mask: url("@/assets/art/stroke.webp") center / 100% 100% no-repeat;
+  }
+}
+
 /* Краска, которая легла неровно: столбцы графиков. */
 @utility inked {
   mask: url("@/assets/art/ink.webp");
@@ -553,6 +580,39 @@
   background: oklch(0.44 0.095 var(--hue)) url("@/assets/art/paper.webp");
   background-blend-mode: multiply;
   color: #fbf2df;
+}
+
+/* Полосы прокрутки: по бумаге ездит клочок крафта. На сенсорных экранах остаётся системная —
+   тонкая и сама прячется. Firefox картинку в ползунок не ставит, там только цвета. */
+@media (hover: hover) and (pointer: fine) and (not (forced-colors: active)) {
+  ::-webkit-scrollbar {
+    width: 16px;
+    height: 16px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  :root::-webkit-scrollbar-track {
+    background: var(--surface-2) var(--paper);
+    background-blend-mode: soft-light;
+  }
+  ::-webkit-scrollbar-thumb {
+    min-height: 56px;
+    border: 1px solid transparent;
+    border-image: var(--tag) 24 fill / 8px stretch;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    border-image-source: var(--tag-on);
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-color: var(--line-strong) transparent;
+    }
+    :root {
+      scrollbar-color: var(--line-strong) var(--surface-2);
+    }
+  }
 }
 
 @media (forced-colors: active) {

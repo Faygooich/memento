@@ -152,7 +152,7 @@ export function RuleBuilder({
         <option value="any">Выполнено любое из условий</option>
       </Select>
       {rules.conditions.map((condition, i) => (
-        <div key={i} className="flex flex-col gap-2 rounded-control border border-line p-3">
+        <div key={i} className="flex flex-col gap-2 slip [--slip:var(--field)] p-4">
           <div className="flex gap-2">
             <Select
               aria-label={`Поле, условие ${i + 1}`}

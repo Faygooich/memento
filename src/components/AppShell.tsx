@@ -21,7 +21,7 @@ export function Logo({ className = "h-12 w-auto" }: { className?: string }) {
 }
 
 const desktopLink = ({ isActive }: { isActive: boolean }) =>
-  cn("paste-on rounded-control px-3 py-2 font-medium transition-colors", isActive ? "text-accent" : "text-ink");
+  cn("paste-on rounded-control px-2 py-2 font-medium lg:px-3 transition-colors", isActive ? "text-accent" : "text-ink");
 const mobileLink = ({ isActive }: { isActive: boolean }) =>
   cn(
     "paste-on flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium transition-colors [&_.icon]:transition-[scale] [&_.icon]:duration-150 active:[&_.icon]:scale-85",
@@ -51,7 +51,12 @@ export function AppShell() {
       <TestModeBanner />
       <header className="torn-below sticky top-0 z-30 [view-transition-name:masthead]">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:px-6">
-          <Link to="/" viewTransition aria-label="MeMento, на главную" className="mr-4 rounded-control">
+          <Link
+            to="/"
+            viewTransition
+            aria-label="MeMento, на главную"
+            className="mr-2 shrink-0 rounded-control lg:mr-4"
+          >
             <Logo />
           </Link>
           <nav aria-label="Разделы" className="hidden gap-1 md:flex">
@@ -63,7 +68,7 @@ export function AppShell() {
           </nav>
           <div className="ml-auto flex items-center gap-1.5">
             <ButtonLink to="/add" variant="primary" className="max-md:hidden">
-              <Plus aria-hidden /> Добавить произведение
+              <Plus aria-hidden /> <span className="max-lg:sr-only">Добавить произведение</span>
             </ButtonLink>
             <ButtonLink
               to="/settings"

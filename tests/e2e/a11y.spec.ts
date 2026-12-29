@@ -61,6 +61,13 @@ for (const [scheme, width] of [
       await page.waitForLoadState("networkidle");
       await check(path);
     }
+    // Самая тесная шапка: разделы уже наверху, а места ещё мало.
+    await page.setViewportSize({ width: 768, height: 844 });
+    await page.goto("/settings");
+    const logo = await page.getByAltText("MeMento").boundingBox();
+    expect.soft(logo!.width / logo!.height, "логотип не сплющен").toBeGreaterThan(3.5);
+    await check("шапка 768px");
+    await page.setViewportSize({ width, height: 844 });
     await page.goto("/collections");
     await page.getByRole("button", { name: "Новая коллекция" }).click();
     await page.getByRole("radio", { name: /Умная/ }).check();

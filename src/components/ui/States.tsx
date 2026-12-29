@@ -28,7 +28,7 @@ export function ErrorState({
   title?: string;
 }) {
   return (
-    <div role="alert" className="flex flex-col items-start gap-3 border-l-4 border-danger bg-danger-soft px-6 py-5">
+    <div role="alert" className="flex flex-col items-start gap-3 slip [--slip:var(--tag-on)] px-6 py-5">
       <p className="flex items-center gap-2 font-medium">
         <TriangleAlert className="size-5 text-danger" aria-hidden /> {title}
       </p>

@@ -4,8 +4,12 @@ import { cn } from "@/lib/cn";
 
 export type Icon = (props: Omit<ComponentProps<"span">, "children">) => React.JSX.Element;
 
-/** Место галочки на ленте — для клеток и списков, которые рисует CSS (`tick`, `picker`). */
-export const checkPosition = { "--check": order.indexOf("check"), "--icons": order.length - 1 };
+/** Места знаков на ленте для деталей, которые рисует CSS: галочки, крестик в поиске. */
+export const iconPositions = {
+  "--check": order.indexOf("check"),
+  "--cross": order.indexOf("x"),
+  "--icons": order.length - 1,
+};
 
 /**
  * Иконка — растровый оттиск из общей ленты icons.webp, а не вектор. Красится цветом текста.

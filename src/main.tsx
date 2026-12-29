@@ -3,9 +3,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router/dom";
 import { queryClient } from "@/api/queries";
-import { checkPosition } from "@/components/icons";
+import { iconPositions } from "@/components/icons";
 import { ToastProvider } from "@/components/ui/Toast";
 import { AuthProvider } from "@/lib/auth";
+import "@/lib/install";
 import { isConfigured } from "@/lib/supabase";
 import { router } from "./App";
 import "./index.css";
@@ -21,7 +22,7 @@ function SetupNotice() {
   );
 }
 
-for (const [name, value] of Object.entries(checkPosition)) {
+for (const [name, value] of Object.entries(iconPositions)) {
   document.documentElement.style.setProperty(name, String(value));
 }
 

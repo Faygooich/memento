@@ -14,6 +14,7 @@ import { MEDIA } from "@/domain/media";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 import { usePageTitle, usePreference } from "@/lib/hooks";
+import { useInstall } from "@/lib/install";
 import { supabase } from "@/lib/supabase";
 
 export function SettingsPage() {
@@ -23,6 +24,7 @@ export function SettingsPage() {
       <PageHeader title="Настройки" />
       <Account />
       <Theme />
+      <Install />
       <Sources />
       <Data />
     </div>
@@ -136,14 +138,14 @@ function Theme() {
           <label
             key={t}
             className={cn(
-              "group slip relative flex cursor-pointer flex-col gap-2.5 p-3 has-focus-visible:outline-2 has-focus-visible:outline-accent",
+              "group slip relative flex cursor-pointer flex-col gap-2.5 p-3 forced-colors:has-focus-visible:outline-2",
               theme === t ? "[--slip:var(--tag-on)]" : "[--slip:var(--tag)]",
             )}
           >
             <input
               type="radio"
               name="theme"
-              className="absolute inset-0 cursor-pointer opacity-0"
+              className="absolute inset-0 z-1 size-full cursor-pointer opacity-0"
               checked={theme === t}
               onChange={() => {
                 setTheme(t);
@@ -189,6 +191,31 @@ function ThemeSample({ theme }: { theme: (typeof THEMES)[number] }) {
       {theme === "system" &&
         sheet(true, "[clip-path:polygon(56%_0,100%_0,100%_100%,44%_100%,49%_82%,45%_64%,53%_45%,48%_27%,55%_12%)]")}
     </span>
+  );
+}
+
+function Install() {
+  const install = useInstall();
+  return (
+    <Section title="Приложение">
+      {install.state === "installed" ? (
+        <p>MeMento уже стоит на этом устройстве.</p>
+      ) : install.state === "ready" ? (
+        <>
+          <p className="mb-3 max-w-prose">MeMento можно поставить на устройство: своя иконка и отдельное окно.</p>
+          <Button onClick={install.prompt}>
+            <Download aria-hidden /> Установить
+          </Button>
+        </>
+      ) : (
+        <ul className="flex max-w-prose flex-col gap-1.5">
+          <li>iPhone и iPad: «Поделиться» → «На экран „Домой“».</li>
+          <li>Android: меню браузера → «Установить приложение» или «Добавить на главный экран».</li>
+          <li>Компьютер: значок установки в адресной строке Chrome или Edge; в Safari — «Файл» → «Добавить в Dock».</li>
+        </ul>
+      )}
+      <p className="mt-3 text-sm text-ink-2">Без интернета не работает: библиотека хранится в облаке.</p>
+    </Section>
   );
 }
 
@@ -318,7 +345,7 @@ function Data() {
       <Button busy={exporting.isPending} onClick={() => exporting.mutate(undefined, { onError: toast.error })}>
         {!exporting.isPending && <Download aria-hidden />} Скачать библиотеку
       </Button>
-      <div className="mt-8 border-l-4 border-danger pl-5">
+      <div className="struck mt-8">
         <h3 className="font-semibold">Удаление</h3>
         <p className="mb-4 text-ink-2">Необратимо. Сначала скачайте копию.</p>
         <div className="flex flex-wrap gap-2">

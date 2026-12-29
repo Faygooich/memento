@@ -336,6 +336,22 @@ icon = paste(collage(400, 400), big, 150, 180, -4, 312 / big.shape[0], 0.3)
 icon = paste(icon, small, 276, 262, 5, 236 / small.shape[0], 0.4)
 save("../../../public/favicon.png", icon, width=128)
 
+
+# Иконки приложения. Обычная — вырезка без фона; остальные — на листе крафта во весь кадр:
+# iPhone и Android сами скругляют края, поэтому буквы держатся в середине.
+def me(size, ground=None, zoom=1.0):
+    k = size / 400 * zoom
+    at = lambda x, y: (size / 2 + (x - 204) * k, size / 2 + (y - 199) * k)
+    c = collage(size, size) if ground is None else np.dstack([paper(size, size, ground, 191, 1.4), np.ones((size, size))])
+    c = paste(c, big, *at(150, 180), -4, 312 / big.shape[0] * k, 0.4)
+    return paste(c, small, *at(276, 262), 5, 236 / small.shape[0] * k, 0.45)
+
+
+save("../../../public/icon-512.png", me(512, None, 0.96), width=512)
+save("../../../public/icon-192.png", me(512, None, 0.96), width=192)
+save("../../../public/icon-maskable.png", me(512, rgb("#c9ad7c"), 0.62), width=512)
+save("../../../public/apple-touch-icon.png", me(512, rgb("#c9ad7c"), 0.84)[..., :3], width=180)
+
 # --- Детали интерфейса --------------------------------------------------------
 # Рамка-вырезка для border-image: лист 480×480, край 24 px.
 for name, color, seed in [("scrap.webp", rgb("#f8f1e1"), 121), ("scrap-dark.webp", rgb("#2c2016"), 122)]:
@@ -346,8 +362,9 @@ for name, color, seed in [("scrap.webp", rgb("#f8f1e1"), 121), ("scrap-dark.webp
     save(name, np.dstack([np.broadcast_to(fiber, face.shape) * (1 - printed[..., None]) + face * printed[..., None], mask]), 80)
 
 # Бланки для border-image: клочок бумаги с типографской рамкой. Поле 44 px = 88 px картинки, край 24 px.
-# field — поля ввода, tag — списки и переключатели, tag-on — выбранное и ошибка.
-def slip(face_color, line_color, seed, wear=0.5):
+# field — поля ввода, tag — списки и переключатели, tag-on — выбранное и ошибка,
+# field-on — бланк в работе: рамку обвели красным карандашом.
+def slip(face_color, line_color, seed, wear=0.5, width=1.5, sway=0.9, inset=9):
     h, w = 88, 640
     y, x = np.mgrid[:h, :w].astype(float)
     mask, printed = tear(h, w, 4, seed, 0.6)
@@ -356,10 +373,10 @@ def slip(face_color, line_color, seed, wear=0.5):
     line = np.zeros((h, w))
     rng = np.random.default_rng(seed)
     for along, across, size, length in [(x, y, h, w), (x, h - 1 - y, h, w), (y, x, w, h), (y, w - 1 - x, w, h)]:
-        bend = 0.9 * noise(1, length, 3.0, int(rng.integers(1 << 30)))[0][along.astype(int)]
-        thick = 1.5 + 0.35 * noise(1, length, 1.6, int(rng.integers(1 << 30)))[0][along.astype(int)]
+        bend = sway * noise(1, length, 3.0, int(rng.integers(1 << 30)))[0][along.astype(int)]
+        thick = width + 0.35 * noise(1, length, 1.6, int(rng.integers(1 << 30)))[0][along.astype(int)]
         inside = smooth(along, 5, 7) * smooth(length - 1 - along, 5, 7)
-        line = np.maximum(line, smooth(thick - np.abs(across - 9 - bend), -0.7, 0.7) * inside)
+        line = np.maximum(line, smooth(thick - np.abs(across - inset - bend), -0.7, 0.7) * inside)
     line *= np.clip(1 - 0.2 * wear * np.clip(noise(h, w, 1.5, seed + 5), 0, 3), 0.45, 1)
     face = over(face, line_color, line)
     edge = WHITE if face_color.mean() > 0.5 else np.clip(face_color * 1.9 + 0.08, 0, 1)
@@ -372,6 +389,8 @@ for name, face, line, seed in [
     ("tag-on.webp", "#f3d6c3", "#a12a18", 173), ("tag-on-dark.webp", "#4d271b", "#f0896b", 173),
 ]:
     save(name, slip(rgb(face), rgb(line), seed), 84)
+for name, face, line in [("field-on.webp", "#fffaf0", "#a12a18"), ("field-on-dark.webp", "#35271b", "#f0896b")]:
+    save(name, slip(rgb(face), rgb(line), 174, 1.6, 3.1, 1.5, 11), 84)
 
 # Маска рваной полосы (низ шапки, край кнопок): белое — видно.
 h, w = 64, 1600
@@ -383,6 +402,17 @@ save("torn-edge.webp", np.dstack([np.ones((h, w, 3)), mask]), 90)
 h, w = 132, 640
 mask = tear(h, w, 5, 141, 0.55, "tb")[0] * tear(h, w, 9, 142, 0.9, "lr")[0]
 save("strip.webp", np.dstack([np.ones((h, w, 3)), mask]), 90)
+# Черта карандашом на полях: два прохода, нажим гуляет, грифель крошится о бумагу.
+h, w = 560, 48
+y, x = np.mgrid[:h, :w].astype(float)
+stroke = np.zeros((h, w))
+for x0, top, end, half, seed in [(19, 6, h - 34, 5.0, 181), (28, 30, h - 6, 4.2, 182)]:
+    way = x0 + 3.6 * noise(1, h, 3.2, seed)[0] + np.linspace(3, -3, h)
+    press = half + 1.1 * noise(1, h, 1.8, seed + 5)[0]
+    ends = smooth(y, top, top + 14) * smooth(end - y, 0, 14)
+    stroke = np.maximum(stroke, smooth(press[:, None] * ends - np.abs(x - way[:, None]), -1.2, 1.2) * smooth(ends, 0, 0.2))
+stroke *= np.clip(0.95 - 0.34 * np.clip(noise(h, w, 0.5, 183), 0, 3), 0.2, 1)
+save("stroke.webp", np.dstack([np.ones((h, w, 3)), stroke]), 90)
 # Полоса для столбцов графика и линеек: краска легла неровно.
 h, w = 256, 256
 save("ink.webp", np.dstack([np.ones((h, w, 3)), np.clip(0.95 - 0.10 * np.clip(noise(h, w, 1.5, 151), -0.5, 3) - 0.10 * np.clip(noise(h, w, 0.4, 152) - 1.2, 0, 3), 0.45, 1)]), 80)
