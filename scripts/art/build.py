@@ -436,6 +436,10 @@ save("torn-edge.webp", np.dstack([np.ones((h, w, 3)), mask]), 90)
 h, w = 132, 640
 mask = tear(h, w, 5, 141, 0.55, "tb")[0] * tear(h, w, 9, 142, 0.9, "lr")[0]
 save("strip.webp", np.dstack([np.ones((h, w, 3)), mask]), 90)
+# Клочок для квадратных и высоких кнопок: полоску на них растянуло бы по вертикали.
+h = w = 320
+mask = tear(h, w, 9, 143, 0.75)[0]
+save("chip.webp", np.dstack([np.ones((h, w, 3)), mask]), 90)
 # Черта карандашом на полях: два прохода, нажим гуляет, грифель крошится о бумагу.
 h, w = 560, 48
 y, x = np.mgrid[:h, :w].astype(float)

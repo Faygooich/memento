@@ -12,8 +12,8 @@ const VARIANTS = {
 const SIZES = {
   sm: "h-9 px-3 text-sm gap-1.5",
   md: "h-11 px-4 gap-2",
-  icon: "size-11",
-  "icon-sm": "size-9",
+  icon: "chip size-11",
+  "icon-sm": "chip size-9",
 } as const;
 
 interface Style {

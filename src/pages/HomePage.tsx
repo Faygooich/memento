@@ -205,7 +205,7 @@ function Welcome() {
               <Link
                 to={`/add?type=${type}`}
                 viewTransition
-                className="flex h-full flex-col items-center gap-1.5 paste-on rounded-control px-1 py-3 text-center text-xs text-ink-2 transition-colors hover:text-ink sm:text-sm xl:w-24"
+                className="flex h-full flex-col items-center gap-1.5 paste-on chip rounded-control px-1 py-3 text-center text-xs text-ink-2 transition-colors hover:text-ink sm:text-sm xl:w-27"
               >
                 <Icon className="size-14" aria-hidden />
                 {label}

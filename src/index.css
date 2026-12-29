@@ -232,6 +232,11 @@
   filter: drop-shadow(1px 2px 1px rgb(22 13 6 / 0.3)) drop-shadow(3px 8px 12px rgb(22 13 6 / 0.25));
 }
 
+/* Квадратный клочок вместо полоски: для strip и paste-on на квадратных и высоких кнопках. */
+@utility chip {
+  --shape: url("@/assets/art/chip.webp");
+}
+
 /* Бумажная полоска с рваными краями: кнопки и уведомления. Цвет — переменная --strip. */
 @utility strip {
   position: relative;
@@ -242,7 +247,7 @@
     inset: -1px -3px;
     z-index: -1;
     background: var(--strip);
-    mask: url("@/assets/art/strip.webp") center / 100% 100% no-repeat;
+    mask: var(--shape, url("@/assets/art/strip.webp")) center / 100% 100% no-repeat;
     transition: background-color 0.15s;
   }
 }
@@ -257,7 +262,7 @@
     inset: 1px -3px;
     z-index: -1;
     background: var(--kraft);
-    mask: url("@/assets/art/strip.webp") center / 100% 100% no-repeat;
+    mask: var(--shape, url("@/assets/art/strip.webp")) center / 100% 100% no-repeat;
     opacity: 0;
     transform: rotate(-1.2deg);
     transition: opacity 0.25s ease-out;

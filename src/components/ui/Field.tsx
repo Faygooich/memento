@@ -14,7 +14,7 @@ export const DropArrow = ({ className }: { className?: string }) => (
   <span
     aria-hidden
     className={cn(
-      "strip pointer-events-none grid size-6 shrink-0 -rotate-4 place-items-center text-bg [--strip:var(--ink)]",
+      "strip chip pointer-events-none grid size-6 shrink-0 -rotate-4 place-items-center text-bg [--strip:var(--ink)]",
       className,
     )}
   >

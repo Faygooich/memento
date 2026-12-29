@@ -24,7 +24,7 @@ const desktopLink = ({ isActive }: { isActive: boolean }) =>
   cn("paste-on rounded-control px-2 py-2 font-medium lg:px-3 transition-colors", isActive ? "text-accent" : "text-ink");
 const mobileLink = ({ isActive }: { isActive: boolean }) =>
   cn(
-    "paste-on flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium transition-colors [&_.icon]:transition-[scale] [&_.icon]:duration-150 active:[&_.icon]:scale-85",
+    "paste-on chip flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium transition-colors [&_.icon]:transition-[scale] [&_.icon]:duration-150 active:[&_.icon]:scale-85",
     isActive ? "text-accent" : "text-ink-2",
   );
 
@@ -97,7 +97,7 @@ export function AppShell() {
           </NavLink>
         ))}
         <Link to="/add" viewTransition aria-label="Добавить произведение" className="grid flex-1 place-items-center">
-          <span className="strip grid size-12 place-items-center transition-[scale] duration-150 active:scale-90 text-on-accent [--strip:var(--accent)]">
+          <span className="strip chip grid size-12 place-items-center transition-[scale] duration-150 active:scale-90 text-on-accent [--strip:var(--accent)]">
             <Plus className="size-6" aria-hidden />
           </span>
         </Link>
