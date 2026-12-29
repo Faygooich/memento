@@ -90,8 +90,5 @@ test("новое произведение добавляют из первой �
     // Нажимается вся карточка, а не только надпись.
     await first.click({ position: { x: 14, y: 90 } });
     await expect(page).toHaveURL(/\/add$/);
-    await page.goto(path);
-    await first.getByRole("link", { name: "или вручную" }).click();
-    await expect(page).toHaveURL(/\/add\/manual$/);
   }
 });

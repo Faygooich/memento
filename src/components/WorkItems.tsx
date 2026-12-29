@@ -119,7 +119,7 @@ function WorkRow({ item, onRemoveFromCollection }: ItemProps) {
   );
 }
 
-/** Купон на месте первой карточки: ведёт в поиск, а мелкая ссылка — сразу в ручное создание. */
+/** Купон на месте первой карточки: ведёт в поиск по каталогам. */
 function AddCard() {
   return (
     <li
@@ -137,13 +137,6 @@ function AddCard() {
           <Plus className="size-1/2" aria-hidden />
         </span>
       </Link>
-      <Link
-        to="/add/manual"
-        viewTransition
-        className="relative -mb-2 py-2 text-xs underline underline-offset-2 hover:text-accent sm:text-sm"
-      >
-        или вручную
-      </Link>
     </li>
   );
 }
@@ -156,9 +149,6 @@ function AddRow() {
           <Plus className="size-5 text-accent" aria-hidden />
         </span>
         <span className="font-medium">Добавить произведение</span>
-      </Link>
-      <Link to="/add/manual" viewTransition className="p-2 text-sm underline underline-offset-2 hover:text-accent">
-        вручную
       </Link>
     </li>
   );
