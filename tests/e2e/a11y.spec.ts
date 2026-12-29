@@ -127,5 +127,8 @@ for (const [scheme, width] of [
     await page.getByRole("radio", { name: /Умная/ }).check();
     await backDialog();
     await check("конструктор");
+    await page.getByRole("radio", { name: /Заготовки/ }).check();
+    await page.getByRole("checkbox", { name: /2020-е/ }).check();
+    await check("заготовки");
   });
 }

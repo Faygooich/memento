@@ -155,6 +155,26 @@ export async function createCollection(values: CollectionValues): Promise<string
   return data.id as string;
 }
 
+/** Несколько коллекций одним запросом: создаются либо все, либо ни одной. */
+export async function createCollections(list: CollectionValues[]): Promise<string[]> {
+  // Список сортируется по времени создания, новые сверху. У одного запроса оно общее,
+  // поэтому разводим его на миллисекунды: порядок останется тем, в каком коллекции перечислены.
+  const now = Date.now();
+  const { data, error } = await supabase
+    .from("collections")
+    .insert(
+      list.map((values, i) => ({
+        ...values,
+        rules: values.rules && smartRules.parse(values.rules),
+        collection_type: values.rules ? "smart" : "manual",
+        created_at: new Date(now - i).toISOString(),
+      })),
+    )
+    .select("id");
+  if (error) throw error;
+  return data.map((row) => row.id as string);
+}
+
 export async function updateCollection(id: string, patch: Partial<CollectionValues & { is_pinned: boolean }>) {
   const { data, error } = await supabase.from("collections").update(patch).eq("id", id).select("id");
   if (error) throw error;

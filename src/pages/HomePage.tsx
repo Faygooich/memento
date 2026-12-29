@@ -4,7 +4,7 @@ import collage from "@/assets/art/collage.webp";
 import { Link, useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { queries } from "@/api/queries";
-import { CollectionCard, collectionGrid } from "@/components/CollectionCard";
+import { CollectionGrid } from "@/components/CollectionCard";
 import { Cover } from "@/components/Cover";
 import { Invites } from "@/components/Invites";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -61,11 +61,7 @@ export function HomePage() {
                 </ButtonLink>
               }
             >
-              <ul className={collectionGrid}>
-                {pinned.map((c) => (
-                  <CollectionCard key={c.id} collection={c} />
-                ))}
-              </ul>
+              <CollectionGrid collections={pinned} />
             </Section>
           )}
           {changes.length > 0 && (
